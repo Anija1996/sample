@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta
+      name="description"
+      content="A demo of Razorpay Standard Checkout with server-side signature verification."
+    />
+    <title>Razorpay Checkout Demo</title>
+    <link rel="stylesheet" href="/styles.css" />
+    <script src="https://checkout.razorpay.com/v1/checkout.js"></script>
+    <script src="/app.js" defer></script>
+  </head>
+  <body>
+    <main class="card">
+      <div class="brand-mark" aria-hidden="true">R</div>
+      <p class="eyebrow">STANDARD CHECKOUT DEMO</p>
+      <h1>Complete your payment</h1>
+      <p class="description">
+        This demo creates an order on the server and verifies the payment
+        signature before showing success.
+      </p>
+
+      <div class="order-summary">
+        <span>Demo item</span>
+        <strong id="price">₹1.00</strong>
+      </div>
+
+      <button id="pay-button" type="button">Pay securely</button>
+      <p id="status" class="status" role="status" aria-live="polite">
+        Ready when you are.
+      </p>
+      <p class="footnote">
+        Test mode only. No card details are handled by this demo.
+      </p>
+    </main>
+  </body>
+</html>
