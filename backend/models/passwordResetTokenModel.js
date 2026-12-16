@@ -1,4 +1,3 @@
-
 const mongoose = require("mongoose");
 
 const passwordResetTokenSchema = new mongoose.Schema(
@@ -12,7 +11,6 @@ const passwordResetTokenSchema = new mongoose.Schema(
       type: String,
       required: true,
       unique: true,
-      select: false,
     },
     expiresAt: {
       type: Date,
@@ -24,10 +22,8 @@ const passwordResetTokenSchema = new mongoose.Schema(
       default: null,
     },
   },
-  { timestamps: true },
+  { timestamps: true }
 );
-
-passwordResetTokenSchema.index({ user: 1 }, { unique: true });
 
 module.exports = mongoose.model(
   "PasswordResetToken",

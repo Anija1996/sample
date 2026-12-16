@@ -1,6 +1,7 @@
 const express = require("express");
-
 const userValidation = require("../validations/userValidation");
+const protect = require("../middleware/authMiddleware");
+const authorizeRoles = require("../middleware/roleMiddleware");
 
 const {
   createUser,
@@ -11,6 +12,9 @@ const {
 } = require("../controllers/userController");
 
 const router = express.Router();
+
+router.use(protect);
+router.use(authorizeRoles("Admin"));
 
 router.post("/", userValidation, createUser);
 router.get("/", getUsers);

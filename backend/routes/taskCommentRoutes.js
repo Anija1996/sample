@@ -1,6 +1,7 @@
 const express = require("express");
 
-const router = express.Router();
+const protect = require("../middleware/authMiddleware");
+const authorizeRoles = require("../middleware/roleMiddleware");
 
 const {
   addTaskComment,
@@ -10,9 +11,19 @@ const {
   deleteTaskComment,
 } = require("../controllers/taskCommentController");
 
-router.post("/", addTaskComment);
+const router = express.Router();
+
+router.use(protect);
+
+router.post(
+  "/",
+  authorizeRoles("Admin", "Project Manager", "Team Member"),
+  addTaskComment
+);
+
 router.get("/", getAllTaskComments);
 router.get("/:taskId", getTaskComment);
+
 router.put("/:id", updateTaskComment);
 router.delete("/:id", deleteTaskComment);
 

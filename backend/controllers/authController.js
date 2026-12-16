@@ -1,45 +1,28 @@
-
-const bcrypt = require("bcrypt");
-const crypto = require("node:crypto");
+const bcrypt = require("bcryptjs");
+const crypto = require("crypto");
 const userModel = require("../models/userModel");
 const PasswordResetToken = require("../models/passwordResetTokenModel");
-const AppError = require("../utils/AppError");
 const createAuthToken = require("../utils/createAuthToken");
 const { sendPasswordResetEmail } = require("../utils/mailer");
 
-const isValidEmail = (email) =>
-  typeof email === "string" &&
-  /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim());
-
-const publicUser = (user) => ({
-  id: user._id,
-  name: user.name,
-  email: user.email,
-  phone: user.phone,
-  profileImage: user.profileImage,
-  role: user.role,
-  designation: user.designation,
-});
-
 const login = async (req, res, next) => {
   try {
-    const { email, password } = req.body || {};
+    const { email, password } = req.body;
 
     if (
-      !isValidEmail(email) ||
+      typeof email !== "string" ||
+      !email.trim() ||
       typeof password !== "string" ||
-      !password.trim()
+      !password
     ) {
       return res.status(400).json({
         success: false,
-        message: "Valid email and password are required",
+        message: "Email and password are required",
       });
     }
 
     const user = await userModel
-      .findOne({
-        email: email.trim().toLowerCase(),
-      })
+      .findOne({ email: email.trim().toLowerCase() })
       .select("+password");
 
     if (
@@ -55,11 +38,18 @@ const login = async (req, res, next) => {
 
     const token = createAuthToken(user);
 
-    return res.status(200).json({
+    res.status(200).json({
       success: true,
       message: "Login successful",
       token,
-      data: publicUser(user),
+      data: {
+        id: user._id,
+        name: user.name,
+        email: user.email,
+        role: user.role,
+        profileImage: user.profileImage,
+        designation: user.designation,
+      },
     });
   } catch (error) {
     next(error);
@@ -68,9 +58,7 @@ const login = async (req, res, next) => {
 
 const getMe = async (req, res, next) => {
   try {
-    const user = await userModel
-      .findById(req.user.id)
-      .select("-password");
+    const user = await userModel.findById(req.user.id);
 
     if (!user || !user.isActive) {
       return res.status(404).json({
@@ -79,9 +67,9 @@ const getMe = async (req, res, next) => {
       });
     }
 
-    return res.status(200).json({
+    res.status(200).json({
       success: true,
-      data: publicUser(user),
+      data: user,
     });
   } catch (error) {
     next(error);
@@ -90,17 +78,17 @@ const getMe = async (req, res, next) => {
 
 const changePassword = async (req, res, next) => {
   try {
-    const { currentPassword, newPassword } = req.body || {};
+    const { currentPassword, newPassword } = req.body;
 
     if (
       typeof currentPassword !== "string" ||
-      !currentPassword.trim() ||
+      !currentPassword ||
       typeof newPassword !== "string" ||
       newPassword.length < 8
     ) {
       return res.status(400).json({
         success: false,
-        message: "Current password and a new password of at least 8 characters are required",
+        message: "Please provide your current password and a new password of at least 8 characters",
       });
     }
 
@@ -127,15 +115,10 @@ const changePassword = async (req, res, next) => {
       });
     }
 
-    const encryptedPass = await bcrypt.hash(
-      newPassword,
-      Number(process.env.BCRYPT_SALT_ROUNDS) || 12
-    );
-
-    user.password = encryptedPass;
+    user.password = await bcrypt.hash(newPassword, 12);
     await user.save();
 
-    return res.status(200).json({
+    res.status(200).json({
       success: true,
       message: "Password changed successfully",
     });
@@ -146,20 +129,21 @@ const changePassword = async (req, res, next) => {
 
 const forgotPassword = async (req, res, next) => {
   try {
-    const { email } = req.body || {};
+    const { email } = req.body;
 
-    if (!isValidEmail(email)) {
+    if (typeof email !== "string" || !email.trim()) {
       return res.status(400).json({
         success: false,
-        message: "A valid email is required",
+        message: "Please provide your email address",
       });
     }
 
     const user = await userModel.findOne({
       email: email.trim().toLowerCase(),
+      isActive: true,
     });
 
-    if (user && user.isActive) {
+    if (user) {
       const rawToken = crypto.randomBytes(32).toString("hex");
 
       const tokenHash = crypto
@@ -167,27 +151,18 @@ const forgotPassword = async (req, res, next) => {
         .update(rawToken)
         .digest("hex");
 
-      const expiresAt = new Date(Date.now() + 60 * 60 * 1000);
-
       await PasswordResetToken.deleteMany({ user: user._id });
 
       await PasswordResetToken.create({
         user: user._id,
         tokenHash,
-        expiresAt,
+        expiresAt: new Date(Date.now() + 60 * 60 * 1000),
       });
 
-      const clientUrl = process.env.CLIENT_URL;
-
-      if (!clientUrl) {
-        throw new AppError("CLIENT_URL is not configured", 503);
-      }
-
-      const resetUrl = new URL("/reset-password", clientUrl);
-
-      if (!["http:", "https:"].includes(resetUrl.protocol)) {
-        throw new AppError("CLIENT_URL must use HTTP or HTTPS", 503);
-      }
+      const resetUrl = new URL(
+        "/reset-password",
+        process.env.CLIENT_URL
+      );
 
       resetUrl.searchParams.set("token", rawToken);
 
@@ -199,7 +174,7 @@ const forgotPassword = async (req, res, next) => {
       }
     }
 
-    return res.status(202).json({
+    res.status(202).json({
       success: true,
       message:
         "If an account exists for this email, password reset instructions have been sent",
@@ -211,17 +186,17 @@ const forgotPassword = async (req, res, next) => {
 
 const resetPassword = async (req, res, next) => {
   try {
-    const { token, password } = req.body || {};
+    const { token, password } = req.body;
 
     if (
       typeof token !== "string" ||
-      !/^[a-f0-9]{64}$/i.test(token) ||
+      !token ||
       typeof password !== "string" ||
       password.length < 8
     ) {
       return res.status(400).json({
         success: false,
-        message: "A valid reset token and password of at least 8 characters are required",
+        message: "Please provide a valid reset token and a password of at least 8 characters",
       });
     }
 
@@ -230,15 +205,11 @@ const resetPassword = async (req, res, next) => {
       .update(token)
       .digest("hex");
 
-    const resetToken = await PasswordResetToken.findOneAndUpdate(
-      {
-        tokenHash,
-        usedAt: null,
-        expiresAt: { $gt: new Date() },
-      },
-      { $set: { usedAt: new Date() } },
-      { new: true }
-    );
+    const resetToken = await PasswordResetToken.findOne({
+      tokenHash,
+      usedAt: null,
+      expiresAt: { $gt: new Date() },
+    });
 
     if (!resetToken) {
       return res.status(400).json({
@@ -247,23 +218,21 @@ const resetPassword = async (req, res, next) => {
       });
     }
 
-    const passwordHash = await bcrypt.hash(
-      password,
-      Number(process.env.BCRYPT_SALT_ROUNDS) || 12
-    );
+    const user = await userModel.findById(resetToken.user);
 
-    const updatedUser = await userModel.findByIdAndUpdate(
-      resetToken.user,
-      { $set: { password: passwordHash } }
-    );
-
-    if (!updatedUser) {
-      throw new AppError("Account for reset token no longer exists", 400);
+    if (!user || !user.isActive) {
+      return res.status(404).json({
+        success: false,
+        message: "User not found",
+      });
     }
 
-    await PasswordResetToken.deleteMany({ user: resetToken.user });
+    user.password = await bcrypt.hash(password, 12);
+    await user.save();
 
-    return res.status(200).json({
+    await PasswordResetToken.deleteMany({ user: user._id });
+
+    res.status(200).json({
       success: true,
       message: "Password reset successful",
     });

@@ -1,10 +1,34 @@
-
 const mongoose = require("mongoose");
 const taskModel = require("../models/taskModel");
 const projectModel = require("../models/projectModel");
-const userModel = require("../models/userModel");
-const notificationModel = require("../models/notificationModel");
+const projectMemberModel = require("../models/projectMemberModel");
 const activityLogModel = require("../models/activityLogModel");
+
+const checkProjectAccess = async (projectId, user) => {
+  const project = await projectModel.findById(projectId);
+
+  if (!project) {
+    return { allowed: false, project: null };
+  }
+
+  if (
+    user.role === "Admin" ||
+    project.projectManager.toString() === user.id
+  ) {
+    return { allowed: true, project };
+  }
+
+  const membership = await projectMemberModel.findOne({
+    projectId,
+    userId: user.id,
+    isActive: true,
+  });
+
+  return {
+    allowed: !!membership,
+    project,
+  };
+};
 
 const createTask = async (req, res, next) => {
   try {
@@ -14,34 +38,44 @@ const createTask = async (req, res, next) => {
       description,
       assignedTo,
       priority,
-      status,
       originalDeadline,
       currentDeadline,
     } = req.body;
 
-    const project = await projectModel.findOne({
-      _id: projectId,
-      projectManager: req.user.id,
-    });
-
-    if (!project) {
-      return res.status(404).json({
+    if (!projectId || !title || !originalDeadline) {
+      return res.status(400).json({
         success: false,
-        message: "Project not found or you are not authorized",
+        message: "Project, title and deadline are required",
+      });
+    }
+
+    if (!mongoose.Types.ObjectId.isValid(projectId)) {
+      return res.status(400).json({
+        success: false,
+        message: "Invalid project ID",
+      });
+    }
+
+    const { allowed } = await checkProjectAccess(projectId, req.user);
+
+    if (!allowed) {
+      return res.status(403).json({
+        success: false,
+        message: "You do not have permission to create tasks in this project",
       });
     }
 
     if (assignedTo) {
-      const teamMember = await userModel.findOne({
-        _id: assignedTo,
-        role: "Team Member",
+      const membership = await projectMemberModel.findOne({
+        projectId,
+        userId: assignedTo,
         isActive: true,
       });
 
-      if (!teamMember) {
+      if (!membership) {
         return res.status(400).json({
           success: false,
-          message: "Please assign the task to an active team member",
+          message: "Assigned user must be an active project member",
         });
       }
     }
@@ -50,24 +84,20 @@ const createTask = async (req, res, next) => {
       projectId,
       title,
       description,
-      assignedTo,
+      assignedTo: assignedTo || null,
       createdBy: req.user.id,
       priority,
-      status,
       originalDeadline,
-      currentDeadline,
+      currentDeadline: currentDeadline || originalDeadline,
     });
 
-    if (task.assignedTo) {
-      await notificationModel.create({
-        userId: task.assignedTo,
-        type: "Task Assigned",
-        title: "New Task Assigned",
-        message: `A new task "${task.title}" has been assigned to you`,
-        projectId: task.projectId,
-        taskId: task._id,
-      });
-    }
+    await activityLogModel.create({
+      projectId,
+      taskId: task._id,
+      performedBy: req.user.id,
+      activityType: "Task Created",
+      description: `Task "${task.title}" was created`,
+    });
 
     res.status(201).json({
       success: true,
@@ -81,75 +111,23 @@ const createTask = async (req, res, next) => {
 
 const getTasks = async (req, res, next) => {
   try {
-    let tasks;
+    let filter = { isActive: true };
 
     if (req.user.role === "Team Member") {
-      const userId = new mongoose.Types.ObjectId(req.user.id);
-
-      const currentTasks = await taskModel
-        .find({
-          isActive: true,
-          assignedTo: userId,
-        })
-        .populate("assignedTo", "-password")
-        .populate("createdBy", "-password")
-        .populate("projectId");
-
-      const previousAssignments = await activityLogModel
-        .find({
-          activityType: "Task Reassigned",
-          oldValue: userId,
-          taskSnapshot: { $ne: null },
-        })
-        .sort({ createdAt: -1 });
-
-      const previousTasks = [];
-
-      for (const assignment of previousAssignments) {
-        if (!assignment.taskId) continue;
-
-        const alreadyIncluded = currentTasks.some(
-          (task) => task._id.toString() === assignment.taskId.toString(),
-        );
-
-        if (alreadyIncluded) continue;
-
-        const alreadyAdded = previousTasks.some(
-          (task) => task._id.toString() === assignment.taskId.toString(),
-        );
-
-        if (alreadyAdded) continue;
-
-        previousTasks.push({
-          ...assignment.taskSnapshot,
-          historical: true,
-          assignmentEndedAt: assignment.createdAt,
-        });
-      }
-
-      tasks = [...currentTasks, ...previousTasks];
+      filter.assignedTo = req.user.id;
     } else if (req.user.role === "Project Manager") {
       const projects = await projectModel.find({
         projectManager: req.user.id,
       }).select("_id");
 
-      const projectIds = projects.map((project) => project._id);
-
-      tasks = await taskModel
-        .find({
-          isActive: true,
-          projectId: { $in: projectIds },
-        })
-        .populate("assignedTo", "-password")
-        .populate("createdBy", "-password")
-        .populate("projectId");
-    } else {
-      tasks = await taskModel
-        .find({ isActive: true })
-        .populate("assignedTo", "-password")
-        .populate("createdBy", "-password")
-        .populate("projectId");
+      filter.projectId = { $in: projects.map((project) => project._id) };
     }
+
+    const tasks = await taskModel
+      .find(filter)
+      .populate("assignedTo", "-password")
+      .populate("createdBy", "-password")
+      .populate("projectId");
 
     res.status(200).json({
       success: true,
@@ -163,6 +141,13 @@ const getTasks = async (req, res, next) => {
 
 const getTaskById = async (req, res, next) => {
   try {
+    if (!mongoose.Types.ObjectId.isValid(req.params.id)) {
+      return res.status(400).json({
+        success: false,
+        message: "Invalid task ID",
+      });
+    }
+
     const task = await taskModel
       .findOne({ _id: req.params.id, isActive: true })
       .populate("assignedTo", "-password")
@@ -176,51 +161,19 @@ const getTaskById = async (req, res, next) => {
       });
     }
 
-    if (req.user.role === "Project Manager") {
-      if (task.projectId.projectManager.toString() !== req.user.id) {
-        return res.status(403).json({
-          success: false,
-          message: "You are not authorized to view this task",
-        });
-      }
-    }
+    const { allowed } = await checkProjectAccess(
+      task.projectId._id,
+      req.user
+    );
 
-    if (req.user.role === "Team Member") {
-      const userId = new mongoose.Types.ObjectId(req.user.id);
-
-      const isCurrentAssignee =
-        task.assignedTo?._id.toString() === req.user.id;
-
-      if (isCurrentAssignee) {
-        return res.status(200).json({
-          success: true,
-          data: task,
-          historical: false,
-        });
-      }
-
-      const previousAssignment = await activityLogModel.findOne({
-        taskId: task._id,
-        activityType: "Task Reassigned",
-        oldValue: userId,
-        taskSnapshot: { $ne: null },
-      }).sort({ createdAt: -1 });
-
-      if (!previousAssignment) {
-        return res.status(403).json({
-          success: false,
-          message: "You are not authorized to view this task",
-        });
-      }
-
-      return res.status(200).json({
-        success: true,
-        data: {
-          ...previousAssignment.taskSnapshot,
-          historical: true,
-          assignmentEndedAt: previousAssignment.createdAt,
-        },
-        historical: true,
+    if (
+      !allowed ||
+      (req.user.role === "Team Member" &&
+        task.assignedTo?._id.toString() !== req.user.id)
+    ) {
+      return res.status(403).json({
+        success: false,
+        message: "You do not have permission to view this task",
       });
     }
 
@@ -235,37 +188,39 @@ const getTaskById = async (req, res, next) => {
 
 const updateTask = async (req, res, next) => {
   try {
-    if (req.user.role === "Admin") {
-      return res.status(403).json({
+    if (!mongoose.Types.ObjectId.isValid(req.params.id)) {
+      return res.status(400).json({
         success: false,
-        message: "Admin cannot update tasks",
+        message: "Invalid task ID",
       });
     }
 
-    const existingTask = await taskModel.findOne({
+    const task = await taskModel.findOne({
       _id: req.params.id,
       isActive: true,
     });
 
-    if (!existingTask) {
+    if (!task) {
       return res.status(404).json({
         success: false,
         message: "Task not found",
       });
     }
 
-    if (req.user.role === "Project Manager") {
-      const project = await projectModel.findOne({
-        _id: existingTask.projectId,
-        projectManager: req.user.id,
-      });
+    const { allowed } = await checkProjectAccess(
+      task.projectId,
+      req.user
+    );
 
-      if (!project) {
-        return res.status(403).json({
-          success: false,
-          message: "You are not authorized to manage this task",
-        });
-      }
+    const isAssignedMember =
+      req.user.role === "Team Member" &&
+      task.assignedTo?.toString() === req.user.id;
+
+    if (!allowed || (req.user.role === "Team Member" && !isAssignedMember)) {
+      return res.status(403).json({
+        success: false,
+        message: "You do not have permission to update this task",
+      });
     }
 
     const {
@@ -278,57 +233,33 @@ const updateTask = async (req, res, next) => {
       currentDeadline,
     } = req.body;
 
+    if (req.user.role === "Team Member") {
+      const permittedFields = ["status"];
+
+      const invalidFields = Object.keys(req.body).filter(
+        (field) => !permittedFields.includes(field)
+      );
+
+      if (invalidFields.length > 0) {
+        return res.status(403).json({
+          success: false,
+          message: "Team Members can only update task status",
+        });
+      }
+    }
+
     const updates = {};
 
-    if (req.user.role === "Team Member") {
-      const isCurrentAssignee =
-        existingTask.assignedTo?.toString() === req.user.id;
-
-      if (!isCurrentAssignee) {
-        return res.status(403).json({
-          success: false,
-          message: "Only the current assignee can update this task",
-        });
-      }
-
-      if (
-        Object.keys(req.body).some((field) => field !== "status") ||
-        status === undefined
-      ) {
-        return res.status(403).json({
-          success: false,
-          message: "You can only update the status of your assigned task",
-        });
-      }
-
-      updates.status = status;
-    } else if (req.user.role === "Project Manager") {
-      if (title !== undefined) updates.title = title;
-      if (description !== undefined) updates.description = description;
-      if (assignedTo !== undefined) updates.assignedTo = assignedTo;
-      if (priority !== undefined) updates.priority = priority;
-      if (status !== undefined) updates.status = status;
-      if (originalDeadline !== undefined) updates.originalDeadline = originalDeadline;
-      if (currentDeadline !== undefined) updates.currentDeadline = currentDeadline;
-
-      if (
-        assignedTo !== undefined &&
-        assignedTo !== null &&
-        assignedTo.toString() !== existingTask.assignedTo?.toString()
-      ) {
-        const teamMember = await userModel.findOne({
-          _id: assignedTo,
-          role: "Team Member",
-          isActive: true,
-        });
-
-        if (!teamMember) {
-          return res.status(400).json({
-            success: false,
-            message: "Please assign the task to an active team member",
-          });
-        }
-      }
+    if (title !== undefined) updates.title = title;
+    if (description !== undefined) updates.description = description;
+    if (assignedTo !== undefined) updates.assignedTo = assignedTo;
+    if (priority !== undefined) updates.priority = priority;
+    if (status !== undefined) updates.status = status;
+    if (originalDeadline !== undefined) {
+      updates.originalDeadline = originalDeadline;
+    }
+    if (currentDeadline !== undefined) {
+      updates.currentDeadline = currentDeadline;
     }
 
     if (status === "Completed") {
@@ -344,71 +275,63 @@ const updateTask = async (req, res, next) => {
       });
     }
 
-    const isReassignment =
-      req.user.role === "Project Manager" &&
+    if (assignedTo !== undefined && assignedTo !== null) {
+      const membership = await projectMemberModel.findOne({
+        projectId: task.projectId,
+        userId: assignedTo,
+        isActive: true,
+      });
+
+      if (!membership) {
+        return res.status(400).json({
+          success: false,
+          message: "Assigned user must be an active project member",
+        });
+      }
+    }
+
+    const oldAssignedTo = task.assignedTo?.toString();
+    const oldStatus = task.status;
+
+    Object.assign(task, updates);
+    await task.save();
+
+    if (status !== undefined && oldStatus !== status) {
+      await activityLogModel.create({
+        projectId: task.projectId,
+        taskId: task._id,
+        performedBy: req.user.id,
+        activityType: "Task Status Updated",
+        description: `Task "${task.title}" status changed from ${oldStatus} to ${status}`,
+        oldValue: oldStatus,
+        newValue: status,
+      });
+    }
+
+    if (
       assignedTo !== undefined &&
-      assignedTo?.toString() !== existingTask.assignedTo?.toString();
-
-    const oldStatus = existingTask.status;
-
-    const taskSnapshot = existingTask.toObject();
-
-    const task = await taskModel.findOneAndUpdate(
-      { _id: req.params.id, isActive: true },
-      updates,
-      { new: true, runValidators: true },
-    );
-
-    if (isReassignment) {
+      oldAssignedTo !== task.assignedTo?.toString()
+    ) {
       await activityLogModel.create({
         projectId: task.projectId,
         taskId: task._id,
         performedBy: req.user.id,
         activityType: "Task Reassigned",
         description: `Task "${task.title}" was reassigned`,
-        oldValue: existingTask.assignedTo,
-        newValue: task.assignedTo,
-        taskSnapshot,
-      });
-
-      if (existingTask.assignedTo) {
-        await notificationModel.create({
-          userId: existingTask.assignedTo,
-          type: "Task Reassigned",
-          title: "Task Reassigned",
-          message: `The task "${task.title}" has been reassigned to another team member`,
-          projectId: task.projectId,
-          taskId: task._id,
-        });
-      }
-
-      if (task.assignedTo) {
-        await notificationModel.create({
-          userId: task.assignedTo,
-          type: "Task Assigned",
-          title: "Task Assigned to You",
-          message: `The task "${task.title}" has been assigned to you`,
-          projectId: task.projectId,
-          taskId: task._id,
-        });
-      }
-    }
-
-    if (status !== undefined && status !== oldStatus) {
-      await activityLogModel.create({
-        projectId: task.projectId,
-        taskId: task._id,
-        performedBy: req.user.id,
-        activityType: "Task Status Updated",
-        description: `Task status changed from "${oldStatus}" to "${status}"`,
-        oldValue: oldStatus,
-        newValue: status,
+        oldValue: oldAssignedTo || null,
+        newValue: task.assignedTo || null,
       });
     }
+
+    const updatedTask = await taskModel
+      .findById(task._id)
+      .populate("assignedTo", "-password")
+      .populate("createdBy", "-password")
+      .populate("projectId");
 
     res.status(200).json({
       success: true,
-      data: task,
+      data: updatedTask,
       message: "Task updated successfully",
     });
   } catch (error) {
@@ -418,6 +341,13 @@ const updateTask = async (req, res, next) => {
 
 const deleteTask = async (req, res, next) => {
   try {
+    if (!mongoose.Types.ObjectId.isValid(req.params.id)) {
+      return res.status(400).json({
+        success: false,
+        message: "Invalid task ID",
+      });
+    }
+
     const task = await taskModel.findOne({
       _id: req.params.id,
       isActive: true,
@@ -430,24 +360,31 @@ const deleteTask = async (req, res, next) => {
       });
     }
 
-    const project = await projectModel.findOne({
-      _id: task.projectId,
-      projectManager: req.user.id,
-    });
+    const { allowed } = await checkProjectAccess(
+      task.projectId,
+      req.user
+    );
 
-    if (!project) {
+    if (!allowed) {
       return res.status(403).json({
         success: false,
-        message: "You are not authorized to delete this task",
+        message: "You do not have permission to delete this task",
       });
     }
 
     task.isActive = false;
     await task.save();
 
+    await activityLogModel.create({
+      projectId: task.projectId,
+      taskId: task._id,
+      performedBy: req.user.id,
+      activityType: "Task Deleted",
+      description: `Task "${task.title}" was deleted`,
+    });
+
     res.status(200).json({
       success: true,
-      data: task,
       message: "Task deleted successfully",
     });
   } catch (error) {

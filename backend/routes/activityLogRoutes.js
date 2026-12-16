@@ -1,28 +1,18 @@
 
 const express = require("express");
 
-const router = express.Router();
+const protect = require("../middleware/authMiddleware");
 
 const {
   getAllActivityLogs,
   getActivityLog,
 } = require("../controllers/activityLogController");
 
-const protect = require("../middleware/authMiddleware");
-const authorizeRoles = require("../middleware/authorizeRoles");
+const router = express.Router();
 
-router.get(
-  "/",
-  protect,
-  authorizeRoles("Admin"),
-  getAllActivityLogs,
-);
+router.use(protect);
 
-router.get(
-  "/:projectId",
-  protect,
-  authorizeRoles("Admin", "Project Manager", "Team Member"),
-  getActivityLog,
-);
+router.get("/", getAllActivityLogs);
+router.get("/:projectId", getActivityLog);
 
 module.exports = router;

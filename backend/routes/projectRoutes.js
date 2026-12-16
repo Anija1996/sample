@@ -1,6 +1,7 @@
 const express = require("express");
 
-const router = express.Router();
+const protect = require("../middleware/authMiddleware");
+const authorizeRoles = require("../middleware/roleMiddleware");
 
 const {
   createProject,
@@ -10,10 +11,29 @@ const {
   deleteProject,
 } = require("../controllers/projectController");
 
-router.post("/", createProject);
+const router = express.Router();
+
+router.use(protect);
+
+router.post(
+  "/",
+  authorizeRoles("Admin", "Project Manager"),
+  createProject
+);
+
 router.get("/", getProjects);
 router.get("/:id", getProjectById);
-router.put("/:id", updateProject);
-router.delete("/:id", deleteProject);
+
+router.put(
+  "/:id",
+  authorizeRoles("Admin", "Project Manager"),
+  updateProject
+);
+
+router.delete(
+  "/:id",
+  authorizeRoles("Admin", "Project Manager"),
+  deleteProject
+);
 
 module.exports = router;
