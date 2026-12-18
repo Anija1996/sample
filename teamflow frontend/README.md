@@ -5,19 +5,21 @@ Responsive React + Vite frontend for the TeamFlow MERN project.
 ## Run locally
 1. Open a terminal in this folder.
 2. Run `npm install`.
-3. Copy `.env.example` to `.env` and set `VITE_API_URL` to the backend origin (default in code: `http://localhost:5000`).
-4. Run `npm run dev` and open the URL printed by Vite.
-5. Run `npm run build` to verify the production build.
+3. Copy `.env.example` to `.env` and set `VITE_API_URL` to the backend origin (default: `http://localhost:5000`).
+4. Run `npm run dev`.
+5. Run `npm run build` to create the production bundle.
 
-## Backend endpoints used
-- `POST /api/auth/login`
-- `GET /api/projects`, `POST/PUT/DELETE /api/projects/:id`
-- `GET /api/tasks`, `POST/PUT/DELETE /api/tasks/:id`
-- `GET /api/users`, `POST /api/users`, `DELETE /api/users/:id`
-- `GET /api/project-members/:projectId`, `POST /api/project-members`
-- `GET /api/task-comments/:taskId`, `POST /api/task-comments`
+## Existing backend routes used
+- `GET/POST/PUT/DELETE /api/users`
+- `GET/POST/PUT/DELETE /api/projects`
+- `GET/POST/PUT/DELETE /api/project-members`
+- `GET/POST/PUT/DELETE /api/tasks`
+- `GET/POST/PUT/DELETE /api/task-comments`
 - `GET /api/activity-logs`
-- `PUT /api/auth/change-password`
 
-## Important integration notes
-This UI calls the existing backend and uses its JWT login. Role-based page visibility is a frontend convenience only; the backend must remain the authority for authorization. Some profile and project-member actions may require matching backend controller support and permissions. Password reset UI is not included because reset links are generated and delivered by the backend mailer. Check the backend's exact API port, CORS origin, request field names, and response envelopes before demoing.
+## Important backend limitations discovered
+The current TeamFlow backend has no `/api/auth/login`, JWT authentication middleware, or password-change endpoint. The entry screen therefore selects an existing active user for UI preview only; it does NOT verify a password and is NOT secure authentication. Do not deploy this preview flow as a production login.
+
+The API also has no server-side role/ownership authorization. Frontend role-based navigation is only a user-interface convenience and cannot secure data. Before production/demo with real accounts, add backend authentication and authorization, then enforce Admin, Project Manager, and Team Member permissions on every protected route.
+
+The backend's existing models use `projectName`, `projectManager`, `projectId`, `createdBy`, `assignedTo`, `originalDeadline`, `currentDeadline`, and comment `userId`. The frontend sends those fields where required.
