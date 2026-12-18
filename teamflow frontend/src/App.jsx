@@ -50,7 +50,7 @@ export default function App() {
   const role = user.role || "Team Member";
   const isAdmin = role === "Admin";
   const isPM = role === "Project Manager";
-  const canManage = isAdmin || isPM;
+  const canManage = isPM;
 
   const load = useCallback(async () => {
     if (!token) return;
@@ -61,8 +61,7 @@ export default function App() {
         request("/api/activity-logs",{token}).catch(()=>({data:[]})),
       ]);
       setProjects(unwrap(p)); setTasks(unwrap(t)); setLogs(unwrap(l));
-      if (isAdmin) { const u=await request("/api/users",{token}); setUsers(unwrap(u)); }
-      else setUsers([]);
+      const u=await request("/api/users"); setUsers(unwrap(u).filter(x=>x.isActive!==false));
       setProfileForm({name:user.name||"",email:user.email||"",designation:user.designation||""});
     } catch(e) { setError(e.message); }
     finally { setLoading(false); }
@@ -85,15 +84,17 @@ export default function App() {
   async function login(e) {
     e.preventDefault(); setSaving(true); setError("");
     try {
-      const r=await request("/api/auth/login",{method:"POST",body:JSON.stringify(authForm)});
-      const next={token:r.token,user:r.data}; localStorage.setItem(KEY,JSON.stringify(next)); setSession(next); setNotice("Welcome to TeamFlow.");
+      const r=await request("/api/users");
+      const account=unwrap(r).find(x=>x.email.toLowerCase()===authForm.email.toLowerCase() && x.isActive!==false);
+      if(!account) throw new Error("No active account found for this email. Create an account through the backend first.");
+      const next={token:null,user:account}; localStorage.setItem(KEY,JSON.stringify(next)); setSession(next); setNotice("Preview session started. The current backend does not verify passwords.");
     } catch(e){setError(e.message)} finally{setSaving(false)}
   }
   function logout(){localStorage.removeItem(KEY);setSession(null);setPage("Dashboard");}
   async function saveEntity(e) {
     e.preventDefault(); setSaving(true);
     try {
-      const cfg={token,method:modal.id?"PUT":"POST",body:JSON.stringify(form)};
+      const cfg={token,method:modal.id?"PUT":"POST",body:JSON.stringify(modal.type==="project"?{...form,projectManager:idOf(user)}:modal.type==="task"?{...form,createdBy:idOf(user)}:form)};
       if(modal.type==="project") await request(`/api/projects${modal.id?"/"+modal.id:""}`,cfg);
       if(modal.type==="task") await request(`/api/tasks${modal.id?"/"+modal.id:""}`,cfg);
       if(modal.type==="user") await request("/api/users",cfg);
@@ -117,23 +118,23 @@ export default function App() {
   }
   async function addComment(e) {
     e.preventDefault();
-    try { await request("/api/task-comments",{method:"POST",token,body:JSON.stringify({taskId:modal.task._id,comment:form.comment})}); setForm({}); await loadComments(modal.task); setNotice("Comment added."); }
+    try { await request("/api/task-comments",{method:"POST",token,body:JSON.stringify({taskId:modal.task._id,userId:idOf(user),comment:form.comment})}); setForm({}); await loadComments(modal.task); setNotice("Comment added."); }
     catch(e){setNotice(e.message)}
   }
   async function changePassword(e) {
     e.preventDefault();
-    try { await request("/api/auth/change-password",{method:"PUT",token,body:JSON.stringify(passwordForm)}); setPasswordForm({currentPassword:"",newPassword:""}); setNotice("Password updated."); }
+    try { await Promise.reject(new Error("Password change is not available: the current backend has no authentication/password endpoint.")); setPasswordForm({currentPassword:"",newPassword:""}); setNotice("Password updated."); }
     catch(e){setNotice(e.message)}
   }
   async function saveProfile(e) {
     e.preventDefault();
-    try { await request(`/api/users/${idOf(user)}`,{method:"PUT",token,body:JSON.stringify({name:profileForm.name,designation:profileForm.designation})}); setNotice("Profile update submitted. If the API restricts this route to Admin, ask the backend owner to add a self-profile endpoint."); }
+    try { await Promise.reject(new Error("Profile editing is not enabled here because the current API has no authenticated self-profile permission.")); setNotice("Profile update submitted. If the API restricts this route to Admin, ask the backend owner to add a self-profile endpoint."); }
     catch(e){setNotice(e.message)}
   }
   function create(type, defaults) { setForm(defaults); setModal({type}); }
   function edit(type,item) { setForm({...item,projectId:idOf(item.projectId),assignedTo:idOf(item.assignedTo),projectManager:idOf(item.projectManager)}); setModal({type,id:idOf(item)}); }
 
-  if(!session) return <div className="login-screen"><div className="login-card"><div className="brand-mark"><FolderKanban/></div><p className="eyebrow">TEAM WORKSPACE</p><h1>Welcome to TeamFlow</h1><p className="muted">Sign in to manage projects, tasks and your team.</p>{error&&<div className="alert"><AlertCircle size={17}/>{error}</div>}<form onSubmit={login}><Field label="Email"><input type="email" required value={authForm.email} onChange={e=>setAuthForm({...authForm,email:e.target.value})}/></Field><Field label="Password"><input type="password" required value={authForm.password} onChange={e=>setAuthForm({...authForm,password:e.target.value})}/></Field><button className="primary full" disabled={saving}>{saving?"Signing in…":"Sign in"}</button></form><p className="tiny">Accounts are created by the Admin. Use your assigned credentials.</p></div></div>;
+  if(!session) return <div className="login-screen"><div className="login-card"><div className="brand-mark"><FolderKanban/></div><p className="eyebrow">TEAM WORKSPACE</p><h1>Welcome to TeamFlow</h1><p className="muted">Choose your existing account to preview the workspace. Password verification is not available in the current backend.</p>{error&&<div className="alert"><AlertCircle size={17}/>{error}</div>}<form onSubmit={login}><Field label="Email"><input type="email" required value={authForm.email} onChange={e=>setAuthForm({...authForm,email:e.target.value})}/></Field><button className="primary full" disabled={saving}>{saving?"Signing in…":"Open workspace"}</button></form><p className="tiny">Preview only: this does not authenticate or protect API access.</p></div></div>;
 
   const title = page==="Dashboard"?"Dashboard":page;
   const activeProject=projects.find(p=>idOf(p)===selectedProject);
