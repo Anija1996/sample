@@ -34,6 +34,7 @@ export default function App() {
   const [tasks,setTasks] = useState([]);
   const [logs,setLogs] = useState([]);
   const [members,setMembers] = useState([]);
+  const [myMemberships,setMyMemberships] = useState([]);
   const [comments,setComments] = useState([]);
   const [loading,setLoading] = useState(false);
   const [error,setError] = useState("");
@@ -53,7 +54,6 @@ export default function App() {
   const canManage = isPM;
 
   const load = useCallback(async () => {
-    if (!token) return;
     setLoading(true); setError("");
     try {
       const [p,t,l] = await Promise.all([
@@ -61,16 +61,26 @@ export default function App() {
         request("/api/activity-logs",{token}).catch(()=>({data:[]})),
       ]);
       setProjects(unwrap(p)); setTasks(unwrap(t)); setLogs(unwrap(l));
-      const u=await request("/api/users"); setUsers(unwrap(u).filter(x=>x.isActive!==false));
+      const u=await request("/api/users");
+      const activeUsers=unwrap(u).filter(x=>x.isActive!==false);
+      setUsers(activeUsers);
+      if (role === "Team Member") {
+        const membershipResponse=await request(`/api/project-members/member/${idOf(user)}`).catch(()=>({data:[]}));
+        setMyMemberships(unwrap(membershipResponse).filter(m=>m.isActive!==false));
+      } else setMyMemberships([]);
       setProfileForm({name:user.name||"",email:user.email||"",designation:user.designation||""});
     } catch(e) { setError(e.message); }
     finally { setLoading(false); }
-  },[token,isAdmin,user.name,user.email,user.designation]);
+  },[token,role,user._id,user.id,user.name,user.email,user.designation]);
 
   useEffect(()=>{load()},[load]);
   useEffect(()=>{if(notice){const t=setTimeout(()=>setNotice(""),3500);return()=>clearTimeout(t)}},[notice]);
 
-  const visibleProjects = useMemo(()=>projects.filter(p=>!isPM || idOf(p.projectManager)===idOf(user) || p.projectManager?.email===user.email),[projects,isPM,user]);
+  const visibleProjects = useMemo(()=>projects.filter(p=>{
+    if (isPM) return idOf(p.projectManager)===idOf(user) || p.projectManager?.email===user.email;
+    if (role === "Team Member") return myMemberships.some(m=>idOf(m.projectId)===idOf(p));
+    return true;
+  }),[projects,isPM,role,user,myMemberships]);
   const visibleTasks = useMemo(()=>{
     let list=tasks;
     if(isPM) list=list.filter(t=>visibleProjects.some(p=>idOf(p)===idOf(t.projectId)));
@@ -78,7 +88,7 @@ export default function App() {
     const q=query.toLowerCase();
     return list.filter(t=>!q || [t.title,t.description,t.status,t.priority].some(v=>String(v||"").toLowerCase().includes(q)));
   },[tasks,isPM,canManage,user,visibleProjects,query]);
-  const visibleUsers = useMemo(()=>users.filter(u=>u.isActive!==false),[users]);
+  const visibleUsers = useMemo(()=>users.filter(u=>u.isActive!==false && u.role!=="Admin"),[users]);
   const stats = {projects:visibleProjects.length,tasks:visibleTasks.length,completed:visibleTasks.filter(t=>t.status==="Completed").length,overdue:visibleTasks.filter(t=>t.status!=="Completed"&&t.currentDeadline&&new Date(t.currentDeadline)<new Date()).length};
 
   async function login(e) {
