@@ -84,10 +84,10 @@ export default function App() {
   const visibleTasks = useMemo(()=>{
     let list=tasks;
     if(isPM) list=list.filter(t=>visibleProjects.some(p=>idOf(p)===idOf(t.projectId)));
-    if(!canManage) list=list.filter(t=>idOf(t.assignedTo)===idOf(user));
+    if(role === "Team Member") list=list.filter(t=>idOf(t.assignedTo)===idOf(user));
     const q=query.toLowerCase();
     return list.filter(t=>!q || [t.title,t.description,t.status,t.priority].some(v=>String(v||"").toLowerCase().includes(q)));
-  },[tasks,isPM,canManage,user,visibleProjects,query]);
+  },[tasks,isPM,role,user,visibleProjects,query]);
   const visibleUsers = useMemo(()=>users.filter(u=>u.isActive!==false && u.role!=="Admin"),[users]);
   const stats = {projects:visibleProjects.length,tasks:visibleTasks.length,completed:visibleTasks.filter(t=>t.status==="Completed").length,overdue:visibleTasks.filter(t=>t.status!=="Completed"&&t.currentDeadline&&new Date(t.currentDeadline)<new Date()).length};
 
