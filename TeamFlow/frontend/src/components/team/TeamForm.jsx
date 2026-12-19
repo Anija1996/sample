@@ -1,0 +1,62 @@
+
+import Field from "../common/Field";
+import Modal from "../common/Modal";
+
+export default function TeamForm({
+  form,
+  onChange,
+  onSubmit,
+  onCancel,
+  loading = false,
+}) {
+  const availableUsers = form?.availableUsers || [];
+
+  return (
+    <Modal
+      title="Add Team Member"
+      onClose={onCancel}
+    >
+      <form
+        className="form-stack"
+        onSubmit={onSubmit}
+      >
+        <Field
+          label="Select Team Member"
+          name="userId"
+          type="select"
+          value={form.userId || ""}
+          onChange={onChange}
+          required
+          options={availableUsers.map((user) => ({
+            value: user._id,
+            label: `${user.name} (${user.email})`,
+          }))}
+        />
+
+        {availableUsers.length === 0 && (
+          <p className="muted-text">
+            No eligible Team Members are available.
+          </p>
+        )}
+
+        <div className="form-actions">
+          <button
+            type="button"
+            className="btn btn-secondary"
+            onClick={onCancel}
+          >
+            Cancel
+          </button>
+
+          <button
+            type="submit"
+            className="btn btn-primary"
+            disabled={loading || availableUsers.length === 0}
+          >
+            {loading ? "Adding..." : "Add Member"}
+          </button>
+        </div>
+      </form>
+    </Modal>
+  );
+}

@@ -1,101 +1,243 @@
-import { Routes, Route, Navigate } from 'react-router-dom'
-import DashboardLayout from '../layouts/DashboardLayout'
-import AdminDashboard from '../pages/admin/AdminDashboard'
-import UserManagement from '../pages/admin/UserManagement'
-import Projects from '../pages/admin/Projects'
-import PMDashboard from '../pages/projectManager/PMDashboard'
-import ProjectManagement from '../pages/projectManager/ProjectManagement'
 
-function Login() {
-  return (
-    <div className="container mt-5">
-      <h2>TeamFlow Login</h2>
-    </div>
-  )
+import { Navigate, Route, Routes } from "react-router-dom";
+import { useAuth } from "../hooks/useAuth";
+import { useTeamFlow } from "../hooks/useTeamFlow";
+
+import ProtectedRoute from "../components/common/ProtectedRoute";
+import MainLayout from "../components/layout/MainLayout";
+import Loading from "../components/common/Loading";
+import Toast from "../components/layout/Toast";
+
+import LoginPage from "../pages/LoginPage";
+import DashboardPage from "../pages/DashboardPage";
+import ProjectsPage from "../pages/ProjectsPage";
+import ProjectDetailsPage from "../pages/ProjectDetailsPage";
+import TasksPage from "../pages/TasksPage";
+import TeamPage from "../pages/TeamPage";
+import ActivityPage from "../pages/ActivityPage";
+import ProfilePage from "../pages/ProfilePage";
+import UserManagementPage from "../pages/UserManagementPage";
+import ForgotPasswordPage from "../pages/ForgotPasswordPage";
+import ResetPasswordPage from "../pages/ResetPasswordPage";
+
+function LoginRoute() {
+  const { isAuthenticated } = useAuth();
+
+  return isAuthenticated
+    ? <Navigate to="/dashboard" replace />
+    : <LoginPage />;
 }
 
-function DashboardPage({ title }) {
+function PublicPasswordRoute({ children }) {
+  const { isAuthenticated } = useAuth();
+
+  return isAuthenticated
+    ? <Navigate to="/dashboard" replace />
+    : children;
+}
+
+function getDashboardCards(user, data) {
+  if (user?.role === "Admin") {
+    return [
+      { title: "Total Users", value: data.users.length },
+      { title: "Total Projects", value: data.projects.length },
+      { title: "Total Tasks", value: data.tasks.length },
+    ];
+  }
+
+  if (user?.role === "Project Manager") {
+    return [
+      { title: "My Projects", value: data.projects.length },
+      { title: "Total Tasks", value: data.tasks.length },
+      { title: "Team Members", value: data.members.length },
+    ];
+  }
+
+  return [
+    { title: "My Projects", value: data.projects.length },
+    { title: "Assigned Tasks", value: data.tasks.length },
+    {
+      title: "Completed Tasks",
+      value: data.tasks.filter(
+        (task) => task.status === "Completed"
+      ).length,
+    },
+  ];
+}
+
+function WorkspaceRoutes() {
+  const { user } = useAuth();
+  const data = useTeamFlow();
+
+  if (data.loading) {
+    return <Loading />;
+  }
+
+  const isAdmin = user?.role === "Admin";
+  const isManager = user?.role === "Project Manager";
+  const isMember = user?.role === "Team Member";
+
+  const dashboardCards = getDashboardCards(user, data);
+
   return (
-    <div>
-      <h2>{title}</h2>
-      <p>Welcome to TeamFlow.</p>
-    </div>
-  )
+    <>
+      <MainLayout>
+        <Routes>
+          <Route
+            path="/dashboard"
+            element={
+              <DashboardPage
+                user={user}
+                cards={dashboardCards}
+                projects={data.projects}
+                activities={data.activities}
+              />
+            }
+          />
+
+          <Route
+            path="/projects"
+            element={
+              <ProjectsPage
+                projects={data.projects}
+                members={data.members}
+                users={data.users}
+                onCreate={data.createProject}
+                onEdit={data.updateProject}
+                onDelete={data.deleteProject}
+                canManage={isManager}
+                isAdmin={isAdmin}
+              />
+            }
+          />
+
+          <Route
+            path="/projects/:projectId"
+            element={
+              <ProjectDetailsPage
+                projects={data.projects}
+                tasks={data.tasks}
+                members={data.members}
+                canManage={isManager}
+                onRemoveMember={data.removeProjectMember}
+              />
+            }
+          />
+
+          <Route
+            path="/tasks"
+            element={
+              <TasksPage
+                tasks={data.tasks}
+                projects={data.projects}
+                members={data.members}
+                canManage={isManager}
+                canUpdateStatus={isMember}
+                onCreate={data.createTask}
+                onEdit={data.updateTask}
+                onDelete={data.deleteTask}
+                onStatusChange={data.updateTaskStatus}
+                onLoadComments={data.loadTaskComments}
+                comments={data.taskComments}
+                onAddComment={data.addCommentAction}
+                onEditComment={data.updateCommentAction}
+                onDeleteComment={data.deleteCommentAction}
+              />
+            }
+          />
+
+          <Route
+            path="/team"
+            element={
+              <TeamPage
+                members={data.members}
+                projects={data.projects}
+                onRemove={data.removeProjectMember}
+                canManage={isManager}
+              />
+            }
+          />
+
+          <Route
+            path="/activity"
+            element={
+              <ActivityPage activities={data.activities} />
+            }
+          />
+
+          <Route
+            path="/profile"
+            element={
+              <ProfilePage
+                user={user}
+                onChangePassword={data.changePasswordAction}
+              />
+            }
+          />
+
+          <Route
+            path="/users"
+            element={
+              <UserManagementPage
+                users={data.users}
+                onCreate={data.createUser}
+                onEdit={data.updateUser}
+                onDeactivate={data.deactivateUser}
+              />
+            }
+          />
+
+          <Route
+            path="*"
+            element={<Navigate to="/dashboard" replace />}
+          />
+        </Routes>
+      </MainLayout>
+
+      <Toast
+        toast={
+          data.error
+            ? { type: "error", message: data.error }
+            : null
+        }
+      />
+    </>
+  );
 }
 
 function AppRoutes() {
   return (
     <Routes>
-      <Route path="/" element={<Navigate to="/login" replace />} />
-
-      <Route path="/login" element={<Login />} />
+      <Route path="/login" element={<LoginRoute />} />
 
       <Route
-        path="/admin/dashboard"
+        path="/forgot-password"
         element={
-          <DashboardLayout role="admin">
-            <AdminDashboard />
-          </DashboardLayout>
+          <PublicPasswordRoute>
+            <ForgotPasswordPage />
+          </PublicPasswordRoute>
         }
       />
 
       <Route
-  path="/admin/users"
-  element={
-    <DashboardLayout role="admin">
-      <UserManagement />
-    </DashboardLayout>
-  }
-/>
-
-      <Route
-  path="/admin/projects"
-  element={
-    <DashboardLayout role="admin">
-      <Projects />
-    </DashboardLayout>
-  }
-/>
-
-      <Route
-  path="/pm/dashboard"
-  element={
-    <DashboardLayout role="projectManager">
-      <PMDashboard />
-    </DashboardLayout>
-  }
-/>
-
-      <Route
-  path="/pm/projects"
-  element={
-    <DashboardLayout role="projectManager">
-      <ProjectManagement />
-    </DashboardLayout>
-  }
-/>
-
-      <Route
-        path="/member/dashboard"
+        path="/reset-password"
         element={
-          <DashboardLayout role="teamMember">
-            <DashboardPage title="Team Member Dashboard" />
-          </DashboardLayout>
+          <PublicPasswordRoute>
+            <ResetPasswordPage />
+          </PublicPasswordRoute>
         }
       />
 
       <Route
-        path="/member/projects"
+        path="/*"
         element={
-          <DashboardLayout role="teamMember">
-            <DashboardPage title="My Projects" />
-          </DashboardLayout>
+          <ProtectedRoute>
+            <WorkspaceRoutes />
+          </ProtectedRoute>
         }
       />
-
-      <Route path="*" element={<Navigate to="/login" replace />} />
     </Routes>
-  )
+  );
 }
 
-export default AppRoutes
+export default AppRoutes;

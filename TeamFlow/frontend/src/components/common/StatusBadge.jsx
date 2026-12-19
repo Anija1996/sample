@@ -1,20 +1,16 @@
-import './StatusBadge.css'
 
-function StatusBadge({ status }) {
-  const statusClasses = {
-    'To Do': 'status-todo',
-    'In Progress': 'status-progress',
-    Completed: 'status-completed',
-    Active: 'status-active',
-    Inactive: 'status-inactive',
-    Overdue: 'status-overdue',
-  }
+function StatusBadge({ status, type = "status" }) {
+  if (!status) return null;
+
+  const className = status
+    .toLowerCase()
+    .replaceAll(" ", "-");
 
   return (
-    <span className={`status-badge ${statusClasses[status] || ''}`}>
-      {status || 'Unknown'}
+    <span className={`status-badge ${type}-${className}`}>
+      {status}
     </span>
-  )
+  );
 }
 
-export default StatusBadge
+export default StatusBadge;
