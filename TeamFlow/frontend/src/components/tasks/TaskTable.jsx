@@ -38,35 +38,6 @@ function TaskTable({
 
   return (
     <>
-      <style>{`
-        .task-table-responsive {
-          width: 100%;
-          max-width: 100%;
-          overflow-x: auto;
-          -webkit-overflow-scrolling: touch;
-        }
-        .task-table-responsive .task-data-table {
-          min-width: 950px;
-        }
-        .task-table-responsive td {
-          vertical-align: middle;
-        }
-        .task-table-responsive .table-description {
-          max-width: 260px;
-          overflow-wrap: anywhere;
-        }
-        .task-table-responsive .table-actions {
-          display: flex;
-          flex-wrap: wrap;
-          gap: 7px;
-        }
-        @media (max-width: 600px) {
-          .task-table-responsive .task-data-table {
-            min-width: 900px;
-          }
-        }
-      `}</style>
-
       {error && <p className="form-error" role="alert">{error}</p>}
 
       {tasks.length === 0 ? (

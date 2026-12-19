@@ -1,3 +1,4 @@
+
 import { useState } from "react";
 import Field from "../common/Field";
 import { PROJECT_STATUSES } from "../../constants";
@@ -237,42 +238,6 @@ function ProjectForm({
               : "Create Project"}
         </button>
       </div>
-
-      <style>{`
-        .teamflow-project-form {
-          display: flex;
-          flex-direction: column;
-          gap: 17px;
-        }
-
-        .teamflow-project-form .form-grid {
-          display: grid;
-          grid-template-columns: repeat(2, minmax(0, 1fr));
-          gap: 16px;
-        }
-
-        .teamflow-project-form .modal-actions {
-          display: flex;
-          justify-content: flex-end;
-          flex-wrap: wrap;
-          gap: 10px;
-          margin-top: 8px;
-        }
-
-        @media (max-width: 560px) {
-          .teamflow-project-form .form-grid {
-            grid-template-columns: 1fr;
-          }
-
-          .teamflow-project-form .modal-actions {
-            flex-direction: column-reverse;
-          }
-
-          .teamflow-project-form .modal-actions button {
-            width: 100%;
-          }
-        }
-      `}</style>
     </form>
   );
 }

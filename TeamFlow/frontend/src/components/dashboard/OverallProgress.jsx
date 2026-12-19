@@ -1,6 +1,7 @@
 
 function OverallProgress({ tasks = [] }) {
   const total = tasks.length;
+
   const completed = tasks.filter(
     (task) => task.status === "Completed"
   ).length;
@@ -17,6 +18,10 @@ function OverallProgress({ tasks = [] }) {
     (task) => task.status === "To Do"
   ).length;
 
+  const circumference = 439.82;
+  const strokeOffset =
+    circumference - (percentage / 100) * circumference;
+
   return (
     <section className="dashboard-section overall-progress">
       <div className="section-heading">
@@ -24,12 +29,29 @@ function OverallProgress({ tasks = [] }) {
       </div>
 
       <div className="progress-content">
-        <div
-          className="progress-circle"
-          style={{
-            background: `conic-gradient(#e88b45 ${percentage * 3.6}deg, #eee9e1 0deg)`,
-          }}
-        >
+        <div className="progress-circle">
+          <svg
+            className="progress-ring"
+            viewBox="0 0 160 160"
+            role="img"
+            aria-label={`${percentage}% completed`}
+          >
+            <circle
+              className="progress-ring-track"
+              cx="80"
+              cy="80"
+              r="70"
+            />
+            <circle
+              className="progress-ring-value"
+              cx="80"
+              cy="80"
+              r="70"
+              strokeDasharray={circumference}
+              strokeDashoffset={strokeOffset}
+            />
+          </svg>
+
           <div className="progress-circle-inner">
             <strong>{percentage}%</strong>
             <span>Completed</span>
@@ -62,103 +84,6 @@ function OverallProgress({ tasks = [] }) {
           Progress will appear when tasks are created.
         </p>
       )}
-
-      <style>{`
-        .overall-progress {
-          min-width: 0;
-        }
-
-        .progress-content {
-          display: flex;
-          align-items: center;
-          justify-content: space-around;
-          gap: 20px;
-          padding: 18px 8px;
-          flex-wrap: wrap;
-        }
-
-        .progress-circle {
-          width: 156px;
-          height: 156px;
-          border-radius: 50%;
-          display: grid;
-          place-items: center;
-          flex-shrink: 0;
-        }
-
-        .progress-circle-inner {
-          width: 120px;
-          height: 120px;
-          border-radius: 50%;
-          background: #fff;
-          display: flex;
-          flex-direction: column;
-          align-items: center;
-          justify-content: center;
-        }
-
-        .progress-circle-inner strong {
-          color: #292720;
-          font-size: 29px;
-        }
-
-        .progress-circle-inner span {
-          color: #8b887f;
-          font-size: 11px;
-        }
-
-        .progress-legend {
-          display: grid;
-          gap: 17px;
-          min-width: 130px;
-          flex: 1;
-        }
-
-        .progress-legend > div {
-          display: grid;
-          grid-template-columns: 10px 1fr auto;
-          align-items: center;
-          gap: 8px;
-          color: #77736b;
-          font-size: 12px;
-        }
-
-        .progress-legend strong {
-          color: #292720;
-          font-size: 13px;
-        }
-
-        .legend-dot {
-          width: 9px;
-          height: 9px;
-          border-radius: 50%;
-        }
-
-        .completed-dot {
-          background: #e88b45;
-        }
-
-        .progress-dot {
-          background: #7d9cbd;
-        }
-
-        .pending-dot {
-          background: #d9d3c9;
-        }
-
-        .progress-empty {
-          color: #99948b;
-          font-size: 12px;
-          text-align: center;
-          margin: 0 0 8px;
-        }
-
-        @media (max-width: 500px) {
-          .progress-content {
-            justify-content: center;
-          }
-        }
-      `}</style>
     </section>
   );
 }

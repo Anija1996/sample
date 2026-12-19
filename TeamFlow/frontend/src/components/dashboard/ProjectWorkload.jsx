@@ -45,9 +45,11 @@ function ProjectWorkload({ projects = [], tasks = [] }) {
               </div>
 
               <div className="workload-track">
-                <div
+                <progress
                   className="workload-fill"
-                  style={{ width: `${project.percentage}%` }}
+                  value={project.percentage}
+                  max="100"
+                  aria-label={`${project.projectName} completion`}
                 />
               </div>
 
@@ -59,79 +61,6 @@ function ProjectWorkload({ projects = [], tasks = [] }) {
           ))}
         </div>
       )}
-
-      <style>{`
-        .project-workload {
-          min-width: 0;
-        }
-
-        .workload-list {
-          display: grid;
-          gap: 20px;
-          padding: 8px 0;
-        }
-
-        .workload-item-heading,
-        .workload-footer {
-          display: flex;
-          justify-content: space-between;
-          align-items: center;
-          gap: 10px;
-        }
-
-        .workload-item-heading strong {
-          color: #343129;
-          font-size: 13px;
-          overflow-wrap: anywhere;
-        }
-
-        .workload-item-heading span,
-        .workload-footer {
-          color: #969188;
-          font-size: 11px;
-        }
-
-        .workload-track {
-          height: 8px;
-          margin: 10px 0 7px;
-          border-radius: 20px;
-          overflow: hidden;
-          background: #eee9e1;
-        }
-
-        .workload-fill {
-          height: 100%;
-          border-radius: 20px;
-          background: #e88b45;
-          transition: width .3s ease;
-        }
-
-        .workload-footer strong {
-          color: #c8793e;
-        }
-
-        .workload-empty {
-          display: flex;
-          flex-direction: column;
-          align-items: center;
-          justify-content: center;
-          text-align: center;
-          min-height: 150px;
-          padding: 20px;
-        }
-
-        .workload-empty span {
-          color: #c8793e;
-          font-size: 27px;
-        }
-
-        .workload-empty p {
-          max-width: 230px;
-          color: #969188;
-          font-size: 12px;
-          line-height: 1.6;
-        }
-      `}</style>
     </section>
   );
 }

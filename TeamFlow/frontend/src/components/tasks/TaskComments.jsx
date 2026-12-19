@@ -1,3 +1,4 @@
+
 import { useState } from "react";
 import { useAuth } from "../../hooks/useAuth";
 import { formatDateTime } from "../../utils/dateUtils";
@@ -265,100 +266,6 @@ function TaskComments({
           </p>
         )}
       </ConfirmDialog>
-
-      <style>{`
-        .task-comments {
-          width: 100%;
-          min-width: 0;
-        }
-
-        .task-comments .section-heading {
-          display: flex;
-          align-items: center;
-          justify-content: space-between;
-          gap: 14px;
-          margin-bottom: 22px;
-        }
-
-        .task-comments .section-heading h2 {
-          margin: 0;
-          color: #292822;
-          font-size: 20px;
-        }
-
-        .task-comments .section-heading p {
-          margin: 5px 0 0;
-          color: #88857e;
-          font-size: 13px;
-        }
-
-        .comment-form {
-          padding: 17px;
-          margin-bottom: 20px;
-          border: 1px solid #ece7de;
-          border-radius: 13px;
-          background: #fffdf9;
-        }
-
-        .comment-form textarea {
-          width: 100%;
-          resize: vertical;
-        }
-
-        .comment-list {
-          display: grid;
-          gap: 12px;
-        }
-
-        .comment-item {
-          min-width: 0;
-          padding: 16px;
-          border: 1px solid #ece7de;
-          border-radius: 13px;
-          background: #fff;
-        }
-
-        .comment-heading {
-          display: flex;
-          flex-wrap: wrap;
-          align-items: center;
-          justify-content: space-between;
-          gap: 8px;
-          margin-bottom: 10px;
-        }
-
-        .comment-heading strong {
-          color: #33312b;
-          font-size: 13px;
-        }
-
-        .comment-heading span {
-          color: #99958d;
-          font-size: 11px;
-        }
-
-        .comment-item > p {
-          margin: 0;
-          color: #66635c;
-          font-size: 13px;
-          line-height: 1.65;
-          overflow-wrap: anywhere;
-        }
-
-        .comment-item .table-actions {
-          margin-top: 12px;
-        }
-
-        @media (max-width: 520px) {
-          .task-comments .section-heading {
-            align-items: flex-start;
-          }
-
-          .comment-item {
-            padding: 13px;
-          }
-        }
-      `}</style>
     </section>
   );
 }
