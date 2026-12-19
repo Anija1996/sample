@@ -1,0 +1,29 @@
+.task-status-summary {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.task-status-item {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  color: var(--text-secondary);
+  font-size: 13px;
+}
+
+.task-status-item strong {
+  margin-left: auto;
+  color: var(--text-primary);
+  font-size: 13px;
+}
+
+.task-status-indicator {
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+}
+
+.task-status-indicator.todo { background: #9295A3; }
+.task-status-indicator.progress { background: #438BD1; }
+.task-status-indicator.completed { background: #2EAD78; }

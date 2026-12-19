@@ -1,0 +1,27 @@
+.task-progress {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.task-progress-track {
+  height: 7px;
+  flex: 1;
+  overflow: hidden;
+  border-radius: 10px;
+  background: #ECECF2;
+}
+
+.task-progress-fill {
+  height: 100%;
+  border-radius: 10px;
+  background: var(--primary);
+  transition: width 0.3s ease;
+}
+
+.task-progress span {
+  min-width: 34px;
+  color: var(--text-secondary);
+  font-size: 11px;
+  font-weight: 600;
+}

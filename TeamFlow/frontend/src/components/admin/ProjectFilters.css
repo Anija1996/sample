@@ -1,0 +1,13 @@
+.project-status-filter {
+  width: 165px;
+  min-width: 150px;
+  height: 42px;
+  border-color: var(--border);
+  font-size: 13px;
+}
+
+@media (max-width: 768px) {
+  .project-status-filter {
+    width: 100%;
+  }
+}

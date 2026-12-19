@@ -1,0 +1,154 @@
+.admin-dashboard {
+  width: 100%;
+}
+
+.dashboard-stats {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 20px;
+  margin-top: 28px;
+}
+
+.stat-card {
+  min-height: 135px;
+  padding: 22px;
+  display: flex;
+  align-items: center;
+  gap: 15px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 13px;
+  position: relative;
+}
+
+.stat-icon {
+  width: 48px;
+  height: 48px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 12px;
+  flex-shrink: 0;
+}
+
+.stat-icon.purple {
+  color: #5248C4;
+  background: #EFEDFF;
+}
+
+.stat-icon.blue {
+  color: #438BD1;
+  background: #E8F3FF;
+}
+
+.stat-icon.orange {
+  color: #DB9234;
+  background: #FFF3E3;
+}
+
+.stat-icon.green {
+  color: #2EAD78;
+  background: #E5F7EF;
+}
+
+.stat-details p {
+  margin-bottom: 8px;
+  color: var(--text-secondary);
+  font-size: 13px;
+}
+
+.stat-details h3 {
+  margin: 0;
+  font-size: 27px;
+  font-weight: 700;
+  color: var(--text-primary);
+}
+
+.stat-arrow {
+  position: absolute;
+  top: 18px;
+  right: 18px;
+  color: #A5A6B2;
+}
+
+.dashboard-sections {
+  display: grid;
+  grid-template-columns: 1.4fr 1fr;
+  gap: 20px;
+  margin-top: 25px;
+}
+
+.dashboard-panel {
+  min-height: 300px;
+  padding: 22px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 13px;
+}
+
+.panel-heading {
+  padding-bottom: 17px;
+  border-bottom: 1px solid var(--border);
+}
+
+.panel-heading h3 {
+  margin: 0;
+  font-size: 16px;
+  font-weight: 650;
+}
+
+.empty-state {
+  min-height: 220px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  color: var(--text-secondary);
+}
+
+.empty-state p {
+  margin: 0;
+  font-size: 13px;
+}
+
+@media (max-width: 1100px) {
+  .dashboard-stats {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 768px) {
+  .dashboard-stats {
+    gap: 12px;
+  }
+
+  .stat-card {
+    min-height: 115px;
+    padding: 15px;
+    gap: 10px;
+  }
+
+  .stat-icon {
+    width: 40px;
+    height: 40px;
+  }
+
+  .stat-details h3 {
+    font-size: 23px;
+  }
+
+  .stat-details p {
+    font-size: 11px;
+  }
+
+  .dashboard-sections {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (max-width: 380px) {
+  .dashboard-stats {
+    grid-template-columns: 1fr;
+  }
+}

@@ -1,0 +1,121 @@
+.project-team-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 1200;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 18px;
+  background: rgba(25, 26, 35, 0.55);
+}
+
+.project-team-modal {
+  width: 100%;
+  max-width: 480px;
+  max-height: 85vh;
+  display: flex;
+  flex-direction: column;
+  border-radius: 14px;
+  background: var(--surface);
+  overflow: hidden;
+}
+
+.project-team-header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  padding: 22px;
+  border-bottom: 1px solid var(--border);
+}
+
+.project-team-header h2 {
+  margin: 0;
+  font-size: 19px;
+  font-weight: 700;
+}
+
+.project-team-header p {
+  margin: 6px 0 0;
+  color: var(--text-secondary);
+  font-size: 12px;
+}
+
+.project-team-header button {
+  display: flex;
+  border: none;
+  background: transparent;
+  color: var(--text-secondary);
+}
+
+.project-team-body {
+  padding: 20px 22px;
+  overflow-y: auto;
+}
+
+.project-team-count {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  color: var(--primary);
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.project-team-list {
+  margin-top: 18px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.project-team-member {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 12px;
+  border: 1px solid var(--border);
+  border-radius: 9px;
+  cursor: pointer;
+}
+
+.project-team-member span {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.project-team-member strong {
+  font-size: 13px;
+}
+
+.project-team-member small {
+  color: var(--text-secondary);
+  font-size: 11px;
+}
+
+.project-team-empty {
+  min-height: 170px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  color: var(--text-secondary);
+}
+
+.project-team-empty p {
+  margin: 0;
+  font-size: 12px;
+}
+
+.project-team-footer {
+  display: flex;
+  justify-content: flex-end;
+  gap: 9px;
+  padding: 16px 22px;
+  border-top: 1px solid var(--border);
+}
+
+.project-team-footer button {
+  font-size: 12px;
+}

@@ -1,0 +1,46 @@
+
+const express = require("express");
+const userValidation = require("../validations/userValidation");
+const protect = require("../middleware/authMiddleware");
+const authorizeRoles = require("../middleware/roleMiddleware");
+
+const {
+  createUser,
+  getUsers,
+  getUserById,
+  updateMyProfile,
+  deleteUser,
+} = require("../controllers/userController");
+
+const router = express.Router();
+
+router.use(protect);
+
+router.put("/profile", updateMyProfile);
+
+router.post(
+  "/",
+  authorizeRoles("Admin"),
+  userValidation,
+  createUser
+);
+
+router.get(
+  "/",
+  authorizeRoles("Admin"),
+  getUsers
+);
+
+router.get(
+  "/:id",
+  authorizeRoles("Admin"),
+  getUserById
+);
+
+router.delete(
+  "/:id",
+  authorizeRoles("Admin"),
+  deleteUser
+);
+
+module.exports = router;

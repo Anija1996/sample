@@ -1,0 +1,118 @@
+.user-management {
+  width: 100%;
+}
+
+.user-add-btn {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 16px;
+  background: var(--primary);
+  border-color: var(--primary);
+}
+
+.user-add-btn:hover {
+  background: var(--primary-hover);
+  border-color: var(--primary-hover);
+}
+
+.user-management-card {
+  margin-top: 26px;
+  padding: 22px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 13px;
+}
+
+.user-toolbar {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 22px;
+}
+
+.user-search {
+  height: 42px;
+  max-width: 360px;
+  flex: 1;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 0 13px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  color: var(--text-secondary);
+}
+
+.user-search input {
+  width: 100%;
+  border: none;
+  outline: none;
+  background: transparent;
+  font-size: 13px;
+}
+
+.user-filter {
+  width: 170px;
+  height: 42px;
+  font-size: 13px;
+  border-color: var(--border);
+}
+
+.user-table {
+  margin-bottom: 0;
+}
+
+.user-table thead th {
+  padding: 15px 12px;
+  background: var(--background);
+  color: var(--text-secondary);
+  font-size: 12px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.user-table tbody td {
+  padding: 12px;
+}
+
+.user-empty-state {
+  min-height: 260px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  color: var(--text-secondary);
+  text-align: center;
+}
+
+.user-empty-state h5 {
+  margin: 14px 0 5px;
+  color: var(--text-primary);
+  font-size: 15px;
+}
+
+.user-empty-state p {
+  margin: 0;
+  font-size: 13px;
+}
+
+@media (max-width: 768px) {
+  .user-management-card {
+    padding: 14px;
+  }
+
+  .user-toolbar {
+    flex-wrap: wrap;
+  }
+
+  .user-search {
+    max-width: none;
+    flex-basis: 100%;
+  }
+
+  .user-filter {
+    flex: 1;
+    min-width: 120px;
+  }
+}

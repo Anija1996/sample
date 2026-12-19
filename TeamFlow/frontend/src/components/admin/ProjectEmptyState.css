@@ -1,0 +1,31 @@
+.project-empty-state {
+  min-height: 280px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+}
+
+.project-empty-icon {
+  width: 65px;
+  height: 65px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 18px;
+  background: #EFEDFF;
+  color: var(--primary);
+}
+
+.project-empty-state h3 {
+  margin: 17px 0 7px;
+  font-size: 16px;
+  font-weight: 650;
+}
+
+.project-empty-state p {
+  margin: 0;
+  color: var(--text-secondary);
+  font-size: 13px;
+}
