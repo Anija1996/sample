@@ -62,7 +62,7 @@ function ProjectTable({
                   <div className="table-actions">
                     <button
                       type="button"
-                      className="btn-small btn-secondary"
+                      className="btn btn-small btn-secondary"
                       onClick={() => onEdit?.(project)}
                     >
                       Edit
@@ -70,10 +70,10 @@ function ProjectTable({
 
                     <button
                       type="button"
-                      className="btn-small btn-danger"
+                      className="btn btn-small btn-danger"
                       onClick={() => onDelete?.(project)}
                     >
-                      Delete
+                      Deactivate
                     </button>
                   </div>
                 </td>

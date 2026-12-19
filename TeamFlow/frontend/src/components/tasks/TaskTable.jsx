@@ -1,6 +1,5 @@
 
 import StatusBadge from "../common/StatusBadge";
-
 import { formatDate } from "../../utils/dateUtils";
 import { TASK_STATUSES } from "../../constants";
 import { getId } from "../../utils/helpers";
@@ -74,10 +73,7 @@ function TaskTable({
                       }
                     >
                       {TASK_STATUSES.map((status) => (
-                        <option
-                          key={status}
-                          value={status}
-                        >
+                        <option key={status} value={status}>
                           {status}
                         </option>
                       ))}
@@ -93,13 +89,15 @@ function TaskTable({
 
                 <td>
                   <div className="table-actions">
-                    <button
-                      type="button"
-                      className="btn btn-small btn-secondary"
-                      onClick={() => onComments?.(task)}
-                    >
-                      Comments
-                    </button>
+                    {onComments && (
+                      <button
+                        type="button"
+                        className="btn btn-small btn-secondary"
+                        onClick={() => onComments(task)}
+                      >
+                        Comments
+                      </button>
+                    )}
 
                     {canManage && (
                       <>

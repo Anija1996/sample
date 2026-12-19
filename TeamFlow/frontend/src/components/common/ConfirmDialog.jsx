@@ -15,7 +15,6 @@ function ConfirmDialog({
 }) {
   const handleConfirm = () => {
     if (isLoading || !onConfirm) return;
-
     onConfirm();
   };
 
@@ -35,7 +34,7 @@ function ConfirmDialog({
       <div className="modal-actions">
         <button
           type="button"
-          className="btn-secondary"
+          className="btn btn-secondary"
           onClick={onClose}
           disabled={isLoading}
         >
@@ -44,7 +43,7 @@ function ConfirmDialog({
 
         <button
           type="button"
-          className={danger ? "btn-danger" : "btn-primary"}
+          className={`btn ${danger ? "btn-danger" : "btn-primary"}`}
           onClick={handleConfirm}
           disabled={isLoading || !onConfirm}
         >

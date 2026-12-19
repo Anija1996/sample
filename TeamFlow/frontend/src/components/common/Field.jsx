@@ -26,22 +26,21 @@ function Field({
   };
 
   return (
-    <div className="form-group">
+    <div className="field-group">
       {label && (
-        <label htmlFor={name} className="form-label">
+        <label htmlFor={name}>
           {label}
           {required && <span className="required-mark"> *</span>}
         </label>
       )}
 
       {type === "textarea" ? (
-        <textarea
-          {...commonProps}
-          rows={rows}
-        />
+        <textarea {...commonProps} rows={rows} />
       ) : type === "select" ? (
         <select {...commonProps}>
-          {placeholder && <option value="">{placeholder}</option>}
+          {placeholder && (
+            <option value="">{placeholder}</option>
+          )}
 
           {options.map((option) => {
             const optionValue =

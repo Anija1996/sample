@@ -6,6 +6,8 @@ const projectMemberModel = require("../models/projectMemberModel");
 const userModel = require("../models/userModel");
 const activityLogModel = require("../models/activityLogModel");
 
+const TASK_STATUSES = ["To Do", "In Progress", "Completed"];
+
 const checkProjectAccess = async (projectId, user, session = null) => {
   let projectQuery = projectModel.findById(projectId);
 
@@ -57,6 +59,7 @@ const createTask = async (req, res, next) => {
       description,
       assignedTo,
       priority,
+      status,
       originalDeadline,
       currentDeadline,
     } = req.body;
@@ -86,11 +89,12 @@ const createTask = async (req, res, next) => {
       (currentDeadline !== undefined &&
         isNaN(new Date(currentDeadline).getTime())) ||
       (priority !== undefined &&
-        !["Low", "Medium", "High"].includes(priority))
+        !["Low", "Medium", "High"].includes(priority)) ||
+      (status !== undefined && !TASK_STATUSES.includes(status))
     ) {
       return res.status(400).json({
         success: false,
-        message: "Please provide valid task details and dates",
+        message: "Please provide valid task details, status and dates",
       });
     }
 
@@ -153,6 +157,8 @@ const createTask = async (req, res, next) => {
       });
     }
 
+    const initialStatus = status || "To Do";
+
     const task = await taskModel.create({
       projectId,
       title: title.trim(),
@@ -160,8 +166,11 @@ const createTask = async (req, res, next) => {
       assignedTo,
       createdBy: req.user.id,
       priority,
+      status: initialStatus,
       originalDeadline,
       currentDeadline: finalDeadline,
+      completedAt:
+        initialStatus === "Completed" ? new Date() : null,
     });
 
     await activityLogModel.create({
@@ -211,7 +220,7 @@ const getTasks = async (req, res, next) => {
     if (status !== undefined) {
       if (
         typeof status !== "string" ||
-        !["To Do", "In Progress", "Completed"].includes(status)
+        !TASK_STATUSES.includes(status)
       ) {
         return res.status(400).json({
           success: false,
@@ -458,7 +467,7 @@ const updateTask = async (req, res, next) => {
       }
 
       if (status !== undefined) {
-        if (!["To Do", "In Progress", "Completed"].includes(status)) {
+        if (!TASK_STATUSES.includes(status)) {
           const error = new Error("Please provide a valid task status");
           error.statusCode = 400;
           throw error;

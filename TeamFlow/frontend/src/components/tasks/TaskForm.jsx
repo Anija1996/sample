@@ -93,14 +93,14 @@ function TaskForm({
             ? "Select a project first"
             : "Select a team member"
         }
-        required
+        required={!isEditing}
         disabled={!form.projectId || availableMembers.length === 0}
       />
 
       {form.projectId && availableMembers.length === 0 && (
         <p className="muted-text">
           No active Team Members are assigned to this project.
-          Add a Team Member to the project before creating or assigning tasks.
+          Add a Team Member before creating or assigning a task.
         </p>
       )}
 
@@ -146,7 +146,7 @@ function TaskForm({
       <div className="modal-actions">
         <button
           type="button"
-          className="btn-secondary"
+          className="btn btn-secondary"
           onClick={onCancel}
           disabled={loading}
         >
@@ -155,8 +155,11 @@ function TaskForm({
 
         <button
           type="submit"
-          className="btn-primary"
-          disabled={loading || availableMembers.length === 0}
+          className="btn btn-primary"
+          disabled={
+            loading ||
+            (!isEditing && availableMembers.length === 0)
+          }
         >
           {loading
             ? "Saving..."

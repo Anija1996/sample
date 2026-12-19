@@ -1030,3 +1030,118 @@ a {
     flex-direction: column;
   }
 }
+
+
+/* Additional Project and Team Styles */
+
+.project-information-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 16px;
+}
+
+.information-card {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 20px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+}
+
+.information-card span {
+  color: var(--muted);
+  font-size: 12px;
+}
+
+.information-card strong {
+  color: var(--text);
+  font-size: 15px;
+}
+
+.member-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
+  gap: 16px;
+}
+
+.member-card {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+  padding: 16px;
+  background: var(--surface-light);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+}
+
+.member-card .member-info {
+  min-width: 0;
+}
+
+.member-card .member-info h3 {
+  margin: 0;
+  font-size: 14px;
+}
+
+.member-card .member-info p {
+  margin: 3px 0;
+  color: var(--muted);
+  font-size: 12px;
+  overflow-wrap: anywhere;
+}
+
+.form-label {
+  display: block;
+  margin-bottom: 7px;
+  color: #d4d4d8;
+  font-size: 13px;
+}
+
+.form-select {
+  width: 100%;
+  min-height: 42px;
+  padding: 10px 12px;
+  color: var(--text);
+  background: #101014;
+  border: 1px solid var(--border);
+  border-radius: 7px;
+}
+
+.form-select:focus {
+  outline: none;
+  border-color: var(--primary);
+}
+
+@media (max-width: 650px) {
+  .project-information-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .member-card {
+    flex-wrap: wrap;
+  }
+}
+
+/* Team Form Actions */
+
+.form-actions {
+  display: flex;
+  justify-content: flex-end;
+  align-items: center;
+  gap: 10px;
+  margin-top: 8px;
+}
+
+@media (max-width: 480px) {
+  .form-actions {
+    flex-direction: column-reverse;
+    align-items: stretch;
+  }
+
+  .form-actions .btn {
+    width: 100%;
+  }
+}

@@ -124,14 +124,21 @@ function TasksPage({
     try {
       const payload = {
         ...form,
-        assignedTo: form.assignedTo || null,
       };
 
       if (editingTask) {
         delete payload.originalDeadline;
+
+        if (!form.assignedTo) {
+          delete payload.assignedTo;
+        }
+
         await onEdit(getId(editingTask), payload);
       } else {
-        await onCreate(payload);
+        await onCreate({
+          ...payload,
+          assignedTo: form.assignedTo,
+        });
       }
 
       setShowForm(false);
