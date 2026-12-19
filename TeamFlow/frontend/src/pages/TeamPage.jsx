@@ -9,17 +9,39 @@ import { getName } from "../utils/helpers";
 
 function TeamPage({
   members = [],
+  projects = [],
   onRemove,
   canManage = false,
 }) {
   const [search, setSearch] = useState("");
 
+  const membersWithProjectNames = useMemo(() => {
+    return members.map((record) => {
+      const projectId =
+        record.projectId?._id ||
+        record.projectId?.id ||
+        record.projectId;
+
+      const project = projects.find(
+        (item) => String(item._id) === String(projectId)
+      );
+
+      return {
+        ...record,
+        projectName:
+          project?.projectName ||
+          record.projectId?.projectName ||
+          "Unknown project",
+      };
+    });
+  }, [members, projects]);
+
   const filteredMembers = useMemo(() => {
     const query = search.trim().toLowerCase();
 
-    if (!query) return members;
+    if (!query) return membersWithProjectNames;
 
-    return members.filter((record) => {
+    return membersWithProjectNames.filter((record) => {
       const member =
         record.userId || record.user || record;
 
@@ -27,12 +49,12 @@ function TeamPage({
         getName(member),
         member.email || "",
         member.designation || "",
-        record.projectId?.projectName || "",
+        record.projectName || "",
       ].some((value) =>
         String(value).toLowerCase().includes(query)
       );
     });
-  }, [members, search]);
+  }, [membersWithProjectNames, search]);
 
   return (
     <div className="page-container">

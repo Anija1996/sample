@@ -10,10 +10,12 @@ import { filterBySearch } from "../utils/helpers";
 
 function ProjectsPage({
   projects = [],
+  users = [],
   onCreate,
   onEdit,
   onDelete,
   canManage = false,
+  isAdmin = false,
 }) {
   const [search, setSearch] = useState("");
   const [showForm, setShowForm] = useState(false);
@@ -21,6 +23,16 @@ function ProjectsPage({
   const [projectToDelete, setProjectToDelete] = useState(null);
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState("");
+
+  const activeManagers = useMemo(
+    () =>
+      users.filter(
+        (user) =>
+          user.role === "Project Manager" &&
+          user.isActive !== false
+      ),
+    [users]
+  );
 
   const filteredProjects = useMemo(
     () =>
@@ -91,7 +103,7 @@ function ProjectsPage({
 
   return (
     <section className="page-container">
-      <div className="page-header">
+      <div className="page-heading">
         <div>
           <h1>Projects</h1>
           <p>View and manage workspace projects.</p>
@@ -100,7 +112,7 @@ function ProjectsPage({
         {canManage && (
           <button
             type="button"
-            className="btn-primary"
+            className="btn btn-primary"
             onClick={openCreateForm}
           >
             Create Project
@@ -108,13 +120,11 @@ function ProjectsPage({
         )}
       </div>
 
-      <div className="page-toolbar">
-        <SearchBar
-          value={search}
-          onChange={setSearch}
-          placeholder="Search projects..."
-        />
-      </div>
+      <SearchBar
+        value={search}
+        onChange={setSearch}
+        placeholder="Search projects..."
+      />
 
       {error && !showForm && (
         <p className="form-error" role="alert">
@@ -130,6 +140,8 @@ function ProjectsPage({
               ? "Try another search."
               : "Projects will appear here when they are available."
           }
+          action={canManage ? openCreateForm : undefined}
+          actionLabel={canManage ? "Create Project" : undefined}
         />
       ) : (
         <div className="project-grid">
@@ -139,9 +151,7 @@ function ProjectsPage({
               project={project}
               onEdit={canManage ? openEditForm : undefined}
               onDelete={
-                canManage
-                  ? setProjectToDelete
-                  : undefined
+                canManage ? setProjectToDelete : undefined
               }
             />
           ))}
@@ -156,10 +166,18 @@ function ProjectsPage({
       >
         <ProjectForm
           project={selectedProject}
+          users={activeManagers}
+          isAdmin={isAdmin}
           onSubmit={handleSubmit}
           onCancel={closeForm}
           isSubmitting={submitting}
         />
+
+        {error && showForm && (
+          <p className="form-error" role="alert">
+            {error}
+          </p>
+        )}
       </Modal>
 
       <ConfirmDialog
@@ -168,11 +186,11 @@ function ProjectsPage({
           if (!submitting) setProjectToDelete(null);
         }}
         onConfirm={handleDelete}
-        title="Delete Project"
-        message={`Are you sure you want to delete "${
+        title="Deactivate Project"
+        message={`Are you sure you want to deactivate "${
           projectToDelete?.projectName || "this project"
         }"?`}
-        confirmText="Delete"
+        confirmText="Deactivate"
         isLoading={submitting}
       />
     </section>

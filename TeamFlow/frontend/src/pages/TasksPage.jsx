@@ -80,6 +80,7 @@ function TasksPage({
     setForm((previousForm) => ({
       ...previousForm,
       [name]: value,
+      ...(name === "projectId" ? { assignedTo: "" } : {}),
     }));
   };
 

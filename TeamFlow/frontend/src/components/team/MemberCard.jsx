@@ -1,3 +1,4 @@
+
 import {
   getId,
   getName,
@@ -13,6 +14,10 @@ function MemberCard({
     member.userId || member.user || member;
 
   const memberId = getId(member);
+
+  const projectName =
+    member.projectName ||
+    member.projectId?.projectName;
 
   return (
     <article className="member-card">
@@ -38,9 +43,9 @@ function MemberCard({
             "Team Member"}
         </span>
 
-        {member.projectId?.projectName && (
+        {projectName && (
           <span>
-            Project: {member.projectId.projectName}
+            Project: {projectName}
           </span>
         )}
       </div>

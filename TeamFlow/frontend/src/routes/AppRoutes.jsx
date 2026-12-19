@@ -101,12 +101,11 @@ function WorkspaceRoutes() {
             element={
               <ProjectsPage
                 projects={data.projects}
-                members={data.members}
                 users={data.users}
                 onCreate={data.createProject}
                 onEdit={data.updateProject}
                 onDelete={data.deleteProject}
-                canManage={isManager}
+                canManage={isAdmin || isManager}
                 isAdmin={isAdmin}
               />
             }
@@ -119,8 +118,11 @@ function WorkspaceRoutes() {
                 projects={data.projects}
                 tasks={data.tasks}
                 members={data.members}
-                canManage={isManager}
+                availableUsers={data.users}
+                loadProjectDetails={data.loadProjectDetails}
+                onAddMember={data.addMember}
                 onRemoveMember={data.removeProjectMember}
+                canManage={isManager}
               />
             }
           />

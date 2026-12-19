@@ -12,19 +12,27 @@ function getStoredSession() {
 
     const session = JSON.parse(stored);
 
+    const userId = session?.user?._id || session?.user?.id;
+
     if (
       !session ||
       typeof session.token !== "string" ||
       !session.token ||
       !session.user ||
-      !session.user._id ||
+      !userId ||
       !session.user.role
     ) {
       localStorage.removeItem(SESSION_KEY);
       return null;
     }
 
-    return session;
+    return {
+      ...session,
+      user: {
+        ...session.user,
+        _id: userId,
+      },
+    };
   } catch {
     localStorage.removeItem(SESSION_KEY);
     return null;
@@ -47,7 +55,19 @@ export function AuthProvider({ children }) {
       throw new Error("Invalid login session.");
     }
 
-    setAuth(session);
+    const userId = session.user._id || session.user.id;
+
+    if (!userId || !session.user.role) {
+      throw new Error("Invalid user information.");
+    }
+
+    setAuth({
+      ...session,
+      user: {
+        ...session.user,
+        _id: userId,
+      },
+    });
   };
 
   const logout = () => {

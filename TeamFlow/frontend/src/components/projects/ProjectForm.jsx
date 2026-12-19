@@ -1,7 +1,9 @@
+
 import { useEffect, useState } from "react";
 
 import Field from "../common/Field";
 import { PROJECT_STATUSES } from "../../constants";
+import { getId } from "../../utils/helpers";
 
 const initialForm = {
   projectName: "",
@@ -10,6 +12,7 @@ const initialForm = {
   originalDeadline: "",
   currentDeadline: "",
   status: "Not Started",
+  projectManager: "",
 };
 
 function getDateValue(value) {
@@ -24,6 +27,8 @@ function getDateValue(value) {
 
 function ProjectForm({
   project,
+  users = [],
+  isAdmin = false,
   onSubmit,
   onCancel,
   isSubmitting = false,
@@ -41,10 +46,10 @@ function ProjectForm({
           project.originalDeadline
         ),
         currentDeadline: getDateValue(
-          project.currentDeadline ||
-          project.originalDeadline
+          project.currentDeadline || project.originalDeadline
         ),
         status: project.status || "Not Started",
+        projectManager: getId(project.projectManager),
       });
     } else {
       setForm(initialForm);
@@ -72,16 +77,12 @@ function ProjectForm({
     }
 
     if (!form.startDate || !form.originalDeadline) {
-      setError(
-        "Start date and original deadline are required."
-      );
+      setError("Start date and original deadline are required.");
       return;
     }
 
     if (form.originalDeadline < form.startDate) {
-      setError(
-        "Original deadline cannot be before the start date."
-      );
+      setError("Original deadline cannot be before the start date.");
       return;
     }
 
@@ -89,9 +90,7 @@ function ProjectForm({
       form.currentDeadline &&
       form.currentDeadline < form.startDate
     ) {
-      setError(
-        "Current deadline cannot be before the start date."
-      );
+      setError("Current deadline cannot be before the start date.");
       return;
     }
 
@@ -102,6 +101,11 @@ function ProjectForm({
       setError(
         "Current deadline cannot be before the original deadline."
       );
+      return;
+    }
+
+    if (isAdmin && !form.projectManager) {
+      setError("Please select a Project Manager.");
       return;
     }
 
@@ -119,19 +123,23 @@ function ProjectForm({
         payload.originalDeadline = form.originalDeadline;
       }
 
+      if (isAdmin) {
+        payload.projectManager = form.projectManager;
+      }
+
       await onSubmit(payload);
     } catch (err) {
-      setError(
-        err.message || "Unable to save the project."
-      );
+      setError(err.message || "Unable to save the project.");
     }
   };
 
+  const managerOptions = users.map((user) => ({
+    value: getId(user),
+    label: `${user.name || "Project Manager"} (${user.email})`,
+  }));
+
   return (
-    <form
-      className="form-layout"
-      onSubmit={handleSubmit}
-    >
+    <form className="form-layout" onSubmit={handleSubmit}>
       <Field
         label="Project Name"
         name="projectName"
@@ -149,6 +157,19 @@ function ProjectForm({
         onChange={updateField}
         placeholder="Describe the project"
       />
+
+      {isAdmin && (
+        <Field
+          label="Project Manager"
+          name="projectManager"
+          type="select"
+          value={form.projectManager}
+          onChange={updateField}
+          options={managerOptions}
+          placeholder="Select a Project Manager"
+          required
+        />
+      )}
 
       <div className="form-grid">
         <Field
@@ -207,7 +228,10 @@ function ProjectForm({
         <button
           type="submit"
           className="btn-primary"
-          disabled={isSubmitting}
+          disabled={
+            isSubmitting ||
+            (isAdmin && users.length === 0)
+          }
         >
           {isSubmitting
             ? "Saving..."
@@ -216,6 +240,13 @@ function ProjectForm({
               : "Create Project"}
         </button>
       </div>
+
+      {isAdmin && users.length === 0 && (
+        <p className="form-error">
+          No active Project Managers are available. Create an active
+          Project Manager account before creating a project.
+        </p>
+      )}
     </form>
   );
 }

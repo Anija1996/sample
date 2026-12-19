@@ -88,9 +88,21 @@ function TaskForm({
         value={form.assignedTo || ""}
         onChange={onChange}
         options={availableMembers}
-        placeholder="Select a team member"
+        placeholder={
+          !form.projectId
+            ? "Select a project first"
+            : "Select a team member"
+        }
         required
+        disabled={!form.projectId || availableMembers.length === 0}
       />
+
+      {form.projectId && availableMembers.length === 0 && (
+        <p className="muted-text">
+          No active Team Members are assigned to this project.
+          Add a Team Member to the project before creating or assigning tasks.
+        </p>
+      )}
 
       <div className="form-grid">
         <Field
@@ -144,7 +156,7 @@ function TaskForm({
         <button
           type="submit"
           className="btn-primary"
-          disabled={loading}
+          disabled={loading || availableMembers.length === 0}
         >
           {loading
             ? "Saving..."
