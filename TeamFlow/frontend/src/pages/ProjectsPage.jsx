@@ -122,66 +122,6 @@ function ProjectsPage({
 
   return (
     <section className="page-container projects-page">
-      <style>{`
-        @media (max-width: 700px) {
-          .projects-page {
-            min-width: 0;
-          }
-
-          .projects-page .page-heading {
-            align-items: stretch;
-            flex-direction: column;
-            gap: 15px;
-          }
-
-          .projects-page .page-heading > button {
-            width: 100%;
-            justify-content: center;
-          }
-
-          .projects-page .page-heading h1 {
-            font-size: 27px;
-          }
-
-          .projects-page .projects-summary-grid {
-            grid-template-columns: repeat(2, minmax(0, 1fr));
-            gap: 10px;
-          }
-
-          .projects-page .projects-summary-card {
-            min-width: 0;
-            padding: 14px;
-          }
-
-          .projects-page .projects-summary-card strong {
-            font-size: 23px;
-          }
-
-          .projects-page .projects-summary-card small {
-            overflow-wrap: anywhere;
-          }
-
-          .projects-page .projects-list-heading {
-            align-items: flex-start;
-            gap: 8px;
-          }
-
-          .projects-page .projects-search {
-            width: 100%;
-          }
-
-          .projects-page .project-grid {
-            grid-template-columns: 1fr;
-          }
-        }
-
-        @media (max-width: 380px) {
-          .projects-page .projects-summary-grid {
-            grid-template-columns: 1fr;
-          }
-        }
-      `}</style>
-
       <div className="page-heading">
         <div>
           <span className="dashboard-eyebrow">

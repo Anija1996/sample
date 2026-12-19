@@ -1,25 +1,5 @@
-const cardStyles = [
-  {
-    background: "#fff0e5",
-    color: "#e47a3c",
-    icon: "▦",
-  },
-  {
-    background: "#e9f2ff",
-    color: "#568bd5",
-    icon: "◷",
-  },
-  {
-    background: "#e8f5ed",
-    color: "#4c9b70",
-    icon: "✓",
-  },
-  {
-    background: "#f1eaff",
-    color: "#8b6acb",
-    icon: "♙",
-  },
-];
+
+const cardIcons = ["▦", "◷", "✓", "♙"];
 
 function getCardIcon(title, fallback, index) {
   if (fallback) return fallback;
@@ -30,15 +10,10 @@ function getCardIcon(title, fallback, index) {
     return "♙";
   }
 
-  if (normalizedTitle.includes("task")) {
-    return "✓";
-  }
+  if (normalizedTitle.includes("task")) return "✓";
+  if (normalizedTitle.includes("project")) return "▦";
 
-  if (normalizedTitle.includes("project")) {
-    return "▦";
-  }
-
-  return cardStyles[index % cardStyles.length].icon;
+  return cardIcons[index % cardIcons.length];
 }
 
 export default function StatCard({
@@ -48,21 +23,13 @@ export default function StatCard({
   icon,
   index = 0,
 }) {
-  const style = cardStyles[index % cardStyles.length];
   const cardIcon = getCardIcon(title, icon, index);
 
   return (
     <article className="stat-card">
       <div className="stat-card-top">
         <span className="stat-card-title">{title}</span>
-
-        <span
-          className="stat-card-icon"
-          style={{
-            background: style.background,
-            color: style.color,
-          }}
-        >
+        <span className={`stat-card-icon stat-card-icon-${index % 4}`}>
           {cardIcon}
         </span>
       </div>

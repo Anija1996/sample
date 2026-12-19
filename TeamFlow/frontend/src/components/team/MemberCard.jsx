@@ -8,49 +8,6 @@ function MemberCard({ member, onRemove, canManage = false }) {
 
   return (
     <article className="member-card">
-      <style>{`
-        .member-card {
-          min-width: 0;
-        }
-        .member-card .member-info {
-          min-width: 0;
-        }
-        .member-card .member-info h3,
-        .member-card .member-info p,
-        .member-card .member-info span {
-          overflow-wrap: anywhere;
-        }
-        .member-card .member-avatar img {
-          width: 100%;
-          height: 100%;
-          object-fit: cover;
-          border-radius: inherit;
-        }
-        @media (max-width: 600px) {
-          .member-card {
-            display: grid;
-            grid-template-columns: 44px minmax(0, 1fr);
-            align-items: center;
-            gap: 12px;
-            padding: 14px;
-          }
-          .member-card .member-avatar {
-            grid-column: 1;
-            grid-row: 1;
-            width: 44px;
-            height: 44px;
-          }
-          .member-card .member-info {
-            grid-column: 2;
-            grid-row: 1;
-          }
-          .member-card > button {
-            grid-column: 1 / -1;
-            width: 100%;
-          }
-        }
-      `}</style>
-
       <div className="member-avatar">
         {user.profileImage ? (
           <img src={user.profileImage} alt={getName(user)} />

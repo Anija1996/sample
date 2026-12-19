@@ -29,67 +29,6 @@ function ActivityPage({ activities = [] }) {
 
   return (
     <div className="page-container activity-page">
-      <style>{`
-        @media (max-width: 600px) {
-          .activity-page {
-            min-width: 0;
-          }
-
-          .activity-page .page-heading h1 {
-            font-size: 27px;
-          }
-
-          .activity-page .activity-summary {
-            display: grid;
-            grid-template-columns: repeat(2, minmax(0, 1fr));
-            gap: 10px;
-          }
-
-          .activity-page .activity-summary > div {
-            min-width: 0;
-            padding: 14px;
-          }
-
-          .activity-page .activity-summary strong {
-            font-size: 22px;
-          }
-
-          .activity-page .activity-search {
-            width: 100%;
-          }
-
-          .activity-page .activity-timeline-item {
-            gap: 10px;
-            padding: 14px 0;
-          }
-
-          .activity-page .activity-timeline-avatar {
-            flex-shrink: 0;
-          }
-
-          .activity-page .activity-timeline-content {
-            min-width: 0;
-          }
-
-          .activity-page .activity-timeline-content p {
-            overflow-wrap: anywhere;
-            line-height: 1.5;
-          }
-
-          .activity-page .activity-meta {
-            display: flex;
-            flex-wrap: wrap;
-            gap: 6px 10px;
-          }
-        }
-
-        @media (max-width: 360px) {
-          .activity-page .activity-summary {
-            grid-template-columns: 1fr;
-          }
-        }
-      `}</style>
-
       <div className="page-heading">
         <div>
           <span className="dashboard-eyebrow">WORKSPACE HISTORY</span>

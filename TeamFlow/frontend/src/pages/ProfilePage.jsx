@@ -67,55 +67,6 @@ function ProfilePage({ user, onUpdateProfile }) {
 
   return (
     <div className="page-container profile-page">
-      <style>{`
-        @media (max-width: 600px) {
-          .profile-page {
-            min-width: 0;
-          }
-
-          .profile-page .page-heading h1 {
-            font-size: 27px;
-          }
-
-          .profile-page .profile-card {
-            padding: 16px;
-          }
-
-          .profile-page .profile-header {
-            display: flex;
-            align-items: center;
-            gap: 13px;
-            min-width: 0;
-          }
-
-          .profile-page .profile-header > div:last-child {
-            min-width: 0;
-          }
-
-          .profile-page .profile-header h2 {
-            overflow-wrap: anywhere;
-            font-size: 19px;
-          }
-
-          .profile-page .form-grid {
-            grid-template-columns: 1fr;
-          }
-
-          .profile-page .profile-information {
-            margin-top: 16px;
-          }
-
-          .profile-page .form-actions {
-            display: flex;
-          }
-
-          .profile-page .form-actions button {
-            width: 100%;
-            justify-content: center;
-          }
-        }
-      `}</style>
-
       <div className="page-heading">
         <div>
           <h1>My Profile</h1>

@@ -1,3 +1,4 @@
+
 import { Link } from "react-router-dom";
 import StatusBadge from "../common/StatusBadge";
 import EmptyState from "../common/EmptyState";
@@ -7,67 +8,6 @@ import { getId } from "../../utils/helpers";
 function RecentProjects({ projects = [] }) {
   return (
     <section className="dashboard-section recent-projects-section">
-      <style>{`
-        .recent-projects-section {
-          min-width: 0;
-        }
-
-        .recent-projects-section .project-table-wrap {
-          width: 100%;
-          overflow-x: auto;
-        }
-
-        .recent-projects-section .project-table {
-          width: 100%;
-          border-collapse: collapse;
-          text-align: left;
-        }
-
-        .recent-projects-section .project-table th {
-          padding: 12px 10px;
-          color: #969187;
-          font-size: 10px;
-          font-weight: 700;
-          text-transform: uppercase;
-          letter-spacing: .5px;
-          border-bottom: 1px solid #eee9e0;
-          white-space: nowrap;
-        }
-
-        .recent-projects-section .project-table td {
-          padding: 15px 10px;
-          color: #5f5a50;
-          font-size: 11px;
-          border-bottom: 1px solid #f0ece5;
-          vertical-align: middle;
-        }
-
-        .recent-projects-section .project-table tr:last-child td {
-          border-bottom: 0;
-        }
-
-        .recent-projects-section .project-name {
-          color: #343129;
-          font-size: 12px;
-          font-weight: 700;
-          text-decoration: none;
-        }
-
-        .recent-projects-section .project-name:hover {
-          color: #df7138;
-        }
-
-        .recent-projects-section .project-deadline {
-          white-space: nowrap;
-        }
-
-        @media (max-width: 520px) {
-          .recent-projects-section .project-table {
-            min-width: 390px;
-          }
-        }
-      `}</style>
-
       <div className="section-heading">
         <h2>Project Summary</h2>
         <Link to="/projects">View all</Link>
