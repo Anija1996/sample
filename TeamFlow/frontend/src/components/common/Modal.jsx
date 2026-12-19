@@ -1,4 +1,6 @@
 
+import { useEffect } from "react";
+
 function Modal({
   isOpen,
   onClose,
@@ -6,6 +8,22 @@ function Modal({
   children,
   size = "medium",
 }) {
+  useEffect(() => {
+    if (!isOpen || !onClose) return;
+
+    const handleKeyDown = (event) => {
+      if (event.key === "Escape") {
+        onClose();
+      }
+    };
+
+    window.addEventListener("keydown", handleKeyDown);
+
+    return () => {
+      window.removeEventListener("keydown", handleKeyDown);
+    };
+  }, [isOpen, onClose]);
+
   if (!isOpen) return null;
 
   return (
@@ -40,7 +58,9 @@ function Modal({
           </button>
         </div>
 
-        <div className="modal-body">{children}</div>
+        <div className="modal-body">
+          {children}
+        </div>
       </div>
     </div>
   );

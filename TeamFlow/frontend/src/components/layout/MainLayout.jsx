@@ -1,4 +1,5 @@
-import { useState } from "react";
+
+import { useEffect, useState } from "react";
 import Sidebar from "./Sidebar";
 import Topbar from "./Topbar";
 
@@ -6,6 +7,22 @@ function MainLayout({ children }) {
   const [sidebarOpen, setSidebarOpen] = useState(false);
 
   const closeSidebar = () => setSidebarOpen(false);
+
+  useEffect(() => {
+    if (!sidebarOpen) return;
+
+    const handleKeyDown = (event) => {
+      if (event.key === "Escape") {
+        closeSidebar();
+      }
+    };
+
+    window.addEventListener("keydown", handleKeyDown);
+
+    return () => {
+      window.removeEventListener("keydown", handleKeyDown);
+    };
+  }, [sidebarOpen]);
 
   return (
     <div className="app-layout">
@@ -26,6 +43,7 @@ function MainLayout({ children }) {
       <div className="main-layout">
         <Topbar
           onMenuClick={() => setSidebarOpen(true)}
+          isMenuOpen={sidebarOpen}
         />
 
         <main className="main-content">

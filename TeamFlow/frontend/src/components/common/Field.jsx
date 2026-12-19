@@ -1,4 +1,6 @@
 
+import { useState } from "react";
+
 function Field({
   label,
   name,
@@ -14,6 +16,8 @@ function Field({
   max,
   rows = 4,
 }) {
+  const [showPassword, setShowPassword] = useState(false);
+
   const commonProps = {
     id: name,
     name,
@@ -24,6 +28,13 @@ function Field({
     disabled,
     className: error ? "form-control input-error" : "form-control",
   };
+
+  const isPassword = type === "password";
+  const inputType = isPassword
+    ? showPassword
+      ? "text"
+      : "password"
+    : type;
 
   return (
     <div className="field-group">
@@ -56,6 +67,43 @@ function Field({
             );
           })}
         </select>
+      ) : isPassword ? (
+        <div
+          style={{
+            display: "flex",
+            alignItems: "center",
+            position: "relative",
+          }}
+        >
+          <input
+            {...commonProps}
+            type={inputType}
+            min={min}
+            max={max}
+            style={{ flex: 1, minWidth: 0 }}
+          />
+
+          <button
+            type="button"
+            onClick={() => setShowPassword((previous) => !previous)}
+            disabled={disabled}
+            aria-label={showPassword ? "Hide password" : "Show password"}
+            aria-pressed={showPassword}
+            style={{
+              border: "none",
+              background: "transparent",
+              color: "inherit",
+              cursor: disabled ? "not-allowed" : "pointer",
+              padding: "8px 12px",
+              marginLeft: "-48px",
+              zIndex: 1,
+              fontSize: "13px",
+              fontWeight: 600,
+            }}
+          >
+            {showPassword ? "Hide" : "Show"}
+          </button>
+        </div>
       ) : (
         <input
           {...commonProps}

@@ -31,21 +31,18 @@ function ResetPasswordPage() {
 
   const submitForm = async (event) => {
     event.preventDefault();
-
     setError("");
     setMessage("");
 
     if (!token) {
       setError(
-        "The password reset link is invalid or incomplete. Please request a new reset link."
+        "This password reset link is invalid or incomplete. Please request a new link."
       );
       return;
     }
 
     if (form.password.length < 8) {
-      setError(
-        "Password must contain at least 8 characters."
-      );
+      setError("Password must contain at least 8 characters.");
       return;
     }
 
@@ -74,7 +71,8 @@ function ResetPasswordPage() {
       setSuccess(true);
     } catch (err) {
       setError(
-        err.message || "Unable to reset your password. The link may have expired."
+        err.message ||
+          "Unable to reset your password. The link may have expired."
       );
     } finally {
       setLoading(false);
@@ -82,80 +80,127 @@ function ResetPasswordPage() {
   };
 
   return (
-    <div className="auth-page">
-      <div className="auth-card">
-        <div className="auth-brand">
-          <h1>Reset Password</h1>
+    <div className="auth-page login-page">
+      <div className="auth-decoration">
+        <div className="auth-decoration-content">
+          <div className="auth-logo-mark">✦</div>
+          <h1>TeamFlow</h1>
           <p>
-            {success
-              ? "Your account password has been updated."
-              : "Enter your new password below."}
+            Bring your projects, people and tasks together
+            in one organized workspace.
           </p>
+
+          <div className="auth-feature-list">
+            <div>
+              <span>✓</span>
+              <p>Manage projects with clarity</p>
+            </div>
+            <div>
+              <span>✓</span>
+              <p>Stay on top of every task</p>
+            </div>
+            <div>
+              <span>✓</span>
+              <p>Keep your team aligned</p>
+            </div>
+          </div>
         </div>
+      </div>
 
-        {success ? (
-          <>
-            <p className="form-success" role="status">
-              {message}
+      <div className="auth-form-area">
+        <div className="auth-card login-card">
+          <div className="auth-brand">
+            <span className="auth-eyebrow">
+              ACCOUNT SECURITY
+            </span>
+            <h2>
+              {success ? "Password Updated" : "Reset Password"}
+            </h2>
+            <p>
+              {success
+                ? "Your password has been changed successfully."
+                : "Create a new password to securely access your workspace."}
             </p>
+          </div>
 
-            <Link
-              to="/login"
-              className="btn btn-primary"
-            >
-              Go to Login
-            </Link>
-          </>
-        ) : (
-          <>
-            <form
-              className="form-stack"
-              onSubmit={submitForm}
-            >
-              <Field
-                label="New Password"
-                name="password"
-                type="password"
-                value={form.password}
-                onChange={updateField}
-                required
-                disabled={!token || loading}
-              />
+          {success ? (
+            <>
+              <p className="form-success" role="status">
+                {message}
+              </p>
 
-              <Field
-                label="Confirm New Password"
-                name="confirmPassword"
-                type="password"
-                value={form.confirmPassword}
-                onChange={updateField}
-                required
-                disabled={!token || loading}
-              />
-
-              {error && (
+              <Link
+                to="/login"
+                className="btn btn-primary login-submit"
+              >
+                Go to Login
+              </Link>
+            </>
+          ) : (
+            <>
+              {!token && (
                 <p className="form-error" role="alert">
-                  {error}
+                  This reset link is invalid or incomplete.
+                  Please request a new reset link.
                 </p>
               )}
 
-              <button
-                type="submit"
-                className="btn btn-primary"
-                disabled={loading || !token}
-              >
-                {loading ? "Resetting..." : "Reset Password"}
-              </button>
-            </form>
+              <form className="form-stack" onSubmit={submitForm}>
+                <Field
+                  label="New Password"
+                  name="password"
+                  type="password"
+                  value={form.password}
+                  onChange={updateField}
+                  placeholder="Enter your new password"
+                  required
+                  disabled={!token || loading}
+                />
 
-            <Link to="/forgot-password" className="auth-link">
-              Request a New Reset Link
+                <Field
+                  label="Confirm New Password"
+                  name="confirmPassword"
+                  type="password"
+                  value={form.confirmPassword}
+                  onChange={updateField}
+                  placeholder="Re-enter your new password"
+                  required
+                  disabled={!token || loading}
+                />
+
+                <p className="auth-password-hint">
+                  Your password must contain at least 8 characters.
+                </p>
+
+                {error && (
+                  <p className="form-error" role="alert">
+                    {error}
+                  </p>
+                )}
+
+                <button
+                  type="submit"
+                  className="btn btn-primary login-submit"
+                  disabled={loading || !token}
+                >
+                  {loading ? "Resetting..." : "Update Password"}
+                </button>
+              </form>
+
+              <div className="auth-footer">
+                <Link to="/forgot-password" className="auth-link">
+                  Request a New Reset Link
+                </Link>
+              </div>
+            </>
+          )}
+
+          <div className="auth-footer">
+            <Link to="/login" className="auth-link">
+              Back to Login
             </Link>
-          </>
-        )}
-
-        <Link to="/login" className="auth-link">
-          Back to Login
-        </Link>
+          </div>
+        </div>
       </div>
     </div>
   );

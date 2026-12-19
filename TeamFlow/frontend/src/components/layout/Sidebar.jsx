@@ -1,3 +1,4 @@
+
 import { NavLink, useNavigate } from "react-router-dom";
 import { NAVIGATION } from "../../constants";
 import { useAuth } from "../../hooks/useAuth";
@@ -15,7 +16,11 @@ function Sidebar({ isOpen = false, onClose }) {
   }
 
   return (
-    <aside className={`sidebar ${isOpen ? "open" : ""}`}>
+    <aside
+      id="teamflow-sidebar"
+      className={`sidebar ${isOpen ? "open" : ""}`}
+      aria-label="Main navigation"
+    >
       <div className="sidebar-brand">
         <div className="sidebar-brand-logo">✦</div>
 
@@ -26,7 +31,9 @@ function Sidebar({ isOpen = false, onClose }) {
       </div>
 
       <nav className="sidebar-nav">
-        <span className="sidebar-section-label">WORKSPACE</span>
+        <span className="sidebar-section-label">
+          WORKSPACE
+        </span>
 
         {navigation.map((item) => (
           <NavLink

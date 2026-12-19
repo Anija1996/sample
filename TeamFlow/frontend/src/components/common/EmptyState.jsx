@@ -7,7 +7,22 @@ function EmptyState({
 }) {
   return (
     <div className="empty-state">
-      <div className="empty-state-icon">○</div>
+      <div className="empty-state-icon" aria-hidden="true">
+        <svg
+          width="42"
+          height="42"
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          strokeWidth="1.5"
+          strokeLinecap="round"
+          strokeLinejoin="round"
+        >
+          <rect x="3" y="4" width="18" height="16" rx="3" />
+          <path d="M8 9h8M8 13h5" />
+          <path d="m15 17 2 2 4-4" />
+        </svg>
+      </div>
 
       <h3>{title}</h3>
 

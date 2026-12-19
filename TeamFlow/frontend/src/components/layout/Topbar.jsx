@@ -1,7 +1,8 @@
+
 import { useNavigate } from "react-router-dom";
 import { useAuth } from "../../hooks/useAuth";
 
-function Topbar({ onMenuClick }) {
+function Topbar({ onMenuClick, isMenuOpen = false }) {
   const { user } = useAuth();
   const navigate = useNavigate();
 
@@ -16,7 +17,13 @@ function Topbar({ onMenuClick }) {
           type="button"
           className="menu-toggle"
           onClick={onMenuClick}
-          aria-label="Open navigation menu"
+          aria-label={
+            isMenuOpen
+              ? "Navigation menu is open"
+              : "Open navigation menu"
+          }
+          aria-expanded={isMenuOpen}
+          aria-controls="teamflow-sidebar"
         >
           ☰
         </button>

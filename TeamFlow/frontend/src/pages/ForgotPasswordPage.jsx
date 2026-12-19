@@ -12,7 +12,6 @@ function ForgotPasswordPage() {
 
   const submitForm = async (event) => {
     event.preventDefault();
-
     setMessage("");
     setError("");
 
@@ -36,7 +35,8 @@ function ForgotPasswordPage() {
       setEmail("");
     } catch (err) {
       setError(
-        err.message || "Unable to send password reset instructions. Please try again."
+        err.message ||
+          "Unable to send password reset instructions. Please try again."
       );
     } finally {
       setLoading(false);
@@ -44,51 +44,85 @@ function ForgotPasswordPage() {
   };
 
   return (
-    <div className="auth-page">
-      <div className="auth-card">
-        <div className="auth-brand">
-          <h1>Forgot Password?</h1>
+    <div className="auth-page login-page">
+      <div className="auth-decoration">
+        <div className="auth-decoration-content">
+          <div className="auth-logo-mark">✦</div>
+          <h1>TeamFlow</h1>
           <p>
-            Enter your registered email address. We will send you a
-            password reset link.
+            Bring your projects, people and tasks together
+            in one organized workspace.
           </p>
+
+          <div className="auth-feature-list">
+            <div>
+              <span>✓</span>
+              <p>Manage projects with clarity</p>
+            </div>
+            <div>
+              <span>✓</span>
+              <p>Stay on top of every task</p>
+            </div>
+            <div>
+              <span>✓</span>
+              <p>Keep your team aligned</p>
+            </div>
+          </div>
         </div>
+      </div>
 
-        <form className="form-stack" onSubmit={submitForm}>
-          <Field
-            label="Email Address"
-            name="email"
-            type="email"
-            value={email}
-            onChange={(event) => setEmail(event.target.value)}
-            placeholder="Enter your registered email"
-            required
-          />
-
-          {error && (
-            <p className="form-error" role="alert">
-              {error}
+      <div className="auth-form-area">
+        <div className="auth-card login-card">
+          <div className="auth-brand">
+            <span className="auth-eyebrow">
+              ACCOUNT RECOVERY
+            </span>
+            <h2>Forgot Password?</h2>
+            <p>
+              Enter your registered email address and
+              we'll send you instructions to reset your password.
             </p>
-          )}
+          </div>
 
-          {message && (
-            <p className="form-success" role="status">
-              {message}
-            </p>
-          )}
+          <form className="form-stack" onSubmit={submitForm}>
+            <Field
+              label="Email Address"
+              name="email"
+              type="email"
+              value={email}
+              onChange={(event) => setEmail(event.target.value)}
+              placeholder="Enter your registered email"
+              required
+              disabled={loading}
+            />
 
-          <button
-            type="submit"
-            className="btn btn-primary"
-            disabled={loading}
-          >
-            {loading ? "Sending..." : "Send Reset Link"}
-          </button>
-        </form>
+            {error && (
+              <p className="form-error" role="alert">
+                {error}
+              </p>
+            )}
 
-        <Link to="/login" className="auth-link">
-          Back to Login
-        </Link>
+            {message && (
+              <p className="form-success" role="status">
+                {message}
+              </p>
+            )}
+
+            <button
+              type="submit"
+              className="btn btn-primary login-submit"
+              disabled={loading}
+            >
+              {loading ? "Sending..." : "Send Reset Link"}
+            </button>
+          </form>
+
+          <div className="auth-footer">
+            <Link to="/login" className="auth-link">
+              Back to Login
+            </Link>
+          </div>
+        </div>
       </div>
     </div>
   );

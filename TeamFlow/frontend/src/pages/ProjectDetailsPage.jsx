@@ -5,9 +5,12 @@ import { Link, useParams } from "react-router-dom";
 import Loading from "../components/common/Loading";
 import StatusBadge from "../components/common/StatusBadge";
 import ConfirmDialog from "../components/common/ConfirmDialog";
+import Modal from "../components/common/Modal";
+
 import ProjectMembers from "../components/projects/ProjectMembers";
 import TeamForm from "../components/team/TeamForm";
 import TaskTable from "../components/tasks/TaskTable";
+import TaskComments from "../components/tasks/TaskComments";
 
 import { formatDate } from "../utils/dateUtils";
 import { getId, getName } from "../utils/helpers";
@@ -26,6 +29,13 @@ function ProjectDetailsPage({
   onAddMember,
   onRemoveMember,
   canManage = false,
+
+  canComment = false,
+  onLoadComments,
+  comments = [],
+  onAddComment,
+  onEditComment,
+  onDeleteComment,
 }) {
   const { projectId } = useParams();
 
@@ -37,11 +47,15 @@ function ProjectDetailsPage({
   const [memberForm, setMemberForm] = useState({
     userId: "",
   });
+
   const [submitting, setSubmitting] = useState(false);
   const [actionError, setActionError] = useState("");
 
   const [memberToRemove, setMemberToRemove] = useState(null);
   const [removingMember, setRemovingMember] = useState(false);
+
+  const [selectedTask, setSelectedTask] = useState(null);
+  const [loadingComments, setLoadingComments] = useState(false);
 
   const refreshDetails = useCallback(async () => {
     if (!loadProjectDetails) {
@@ -190,6 +204,7 @@ function ProjectDetailsPage({
     const member = record.userId || record.user || record;
 
     setActionError("");
+
     setMemberToRemove({
       id: memberId,
       name: getName(member),
@@ -222,6 +237,29 @@ function ProjectDetailsPage({
     } finally {
       setRemovingMember(false);
     }
+  };
+
+  const openTaskComments = async (task) => {
+    setSelectedTask(task);
+    setLoadingComments(true);
+    setActionError("");
+
+    try {
+      await onLoadComments?.(getId(task));
+    } catch (err) {
+      setActionError(
+        err.message || "Unable to load task comments."
+      );
+    } finally {
+      setLoadingComments(false);
+    }
+  };
+
+  const closeTaskComments = () => {
+    if (loadingComments) return;
+
+    setSelectedTask(null);
+    setActionError("");
   };
 
   if (loading) {
@@ -340,7 +378,7 @@ function ProjectDetailsPage({
           )}
         </div>
 
-        {actionError && (
+        {actionError && !selectedTask && (
           <p className="form-error" role="alert">
             {actionError}
           </p>
@@ -394,8 +432,40 @@ function ProjectDetailsPage({
           tasks={projectTasks}
           canManage={false}
           canUpdateStatus={false}
+          onComments={openTaskComments}
         />
       </section>
+
+      <Modal
+        isOpen={Boolean(selectedTask)}
+        title="Task Comments"
+        onClose={closeTaskComments}
+        size="large"
+      >
+        {selectedTask && (
+          <>
+            {loadingComments ? (
+              <Loading message="Loading comments..." />
+            ) : (
+              <TaskComments
+                task={selectedTask}
+                comments={comments}
+                canComment={canComment}
+                onAdd={onAddComment}
+                onEdit={onEditComment}
+                onDelete={onDeleteComment}
+                onClose={closeTaskComments}
+              />
+            )}
+
+            {actionError && (
+              <p className="form-error" role="alert">
+                {actionError}
+              </p>
+            )}
+          </>
+        )}
+      </Modal>
     </div>
   );
 }

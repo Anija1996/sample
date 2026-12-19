@@ -130,24 +130,7 @@ function WorkspaceRoutes() {
                 onAddMember={data.addMember}
                 onRemoveMember={data.removeProjectMember}
                 canManage={isManager}
-              />
-            }
-          />
-
-          <Route
-            path="/tasks"
-            element={
-              <TasksPage
-                tasks={data.tasks}
-                projects={data.projects}
-                members={data.members}
-                canManage={isManager}
-                canUpdateStatus={isMember}
                 canComment={!isAdmin}
-                onCreate={data.createTask}
-                onEdit={data.updateTask}
-                onDelete={data.deleteTask}
-                onStatusChange={data.updateTaskStatus}
                 onLoadComments={data.loadTaskComments}
                 comments={data.taskComments}
                 onAddComment={data.addCommentAction}
@@ -158,23 +141,52 @@ function WorkspaceRoutes() {
           />
 
           <Route
+            path="/tasks"
+            element={
+              <ProtectedRoute
+                allowedRoles={["Project Manager", "Team Member"]}
+              >
+                <TasksPage
+                  tasks={data.tasks}
+                  projects={data.projects}
+                  members={data.members}
+                  canManage={isManager}
+                  canUpdateStatus={isMember}
+                  canComment={!isAdmin}
+                  onCreate={data.createTask}
+                  onEdit={data.updateTask}
+                  onDelete={data.deleteTask}
+                  onStatusChange={data.updateTaskStatus}
+                  onLoadComments={data.loadTaskComments}
+                  comments={data.taskComments}
+                  onAddComment={data.addCommentAction}
+                  onEditComment={data.updateCommentAction}
+                  onDeleteComment={data.deleteCommentAction}
+                />
+              </ProtectedRoute>
+            }
+          />
+
+          <Route
             path="/team"
             element={
-              <TeamPage
-                members={data.members}
-                projects={data.projects}
-                onRemove={data.removeProjectMember}
-                canManage={isManager}
-              />
+              <ProtectedRoute allowedRoles={["Project Manager"]}>
+                <TeamPage
+                  members={data.members}
+                  projects={data.projects}
+                  onRemove={data.removeProjectMember}
+                  canManage={isManager}
+                />
+              </ProtectedRoute>
             }
           />
 
           <Route
             path="/activity"
             element={
-              <ActivityPage
-                activities={data.activities}
-              />
+              <ProtectedRoute allowedRoles={["Project Manager"]}>
+                <ActivityPage activities={data.activities} />
+              </ProtectedRoute>
             }
           />
 
@@ -200,12 +212,14 @@ function WorkspaceRoutes() {
           <Route
             path="/users"
             element={
-              <UserManagementPage
-                users={data.users}
-                projects={data.projects}
-                onCreate={data.createUser}
-                onDeactivate={data.deactivateUser}
-              />
+              <ProtectedRoute allowedRoles={["Admin"]}>
+                <UserManagementPage
+                  users={data.users}
+                  projects={data.projects}
+                  onCreate={data.createUser}
+                  onDeactivate={data.deactivateUser}
+                />
+              </ProtectedRoute>
             }
           />
 
