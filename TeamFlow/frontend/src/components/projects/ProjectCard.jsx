@@ -9,7 +9,9 @@ function ProjectCard({ project, onEdit, onDelete }) {
       <div className="project-card-footer">
         <StatusBadge status={project.status} />
         <span className="muted-text">
-          {formatDate(project.currentDeadline || project.originalDeadline)}
+          {formatDate(
+            project.currentDeadline || project.originalDeadline
+          )}
         </span>
       </div>
 
@@ -50,7 +52,7 @@ function ProjectCard({ project, onEdit, onDelete }) {
               className="btn btn-danger btn-small"
               onClick={() => onDelete(project)}
             >
-              Delete
+              Deactivate
             </button>
           )}
         </div>

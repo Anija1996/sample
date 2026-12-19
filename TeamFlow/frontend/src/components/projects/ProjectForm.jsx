@@ -218,7 +218,7 @@ function ProjectForm({
       <div className="modal-actions">
         <button
           type="button"
-          className="btn-secondary"
+          className="btn btn-secondary"
           onClick={onCancel}
           disabled={isSubmitting}
         >
@@ -227,7 +227,7 @@ function ProjectForm({
 
         <button
           type="submit"
-          className="btn-primary"
+          className="btn btn-primary"
           disabled={
             isSubmitting ||
             (isAdmin && users.length === 0)

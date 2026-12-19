@@ -359,28 +359,37 @@ const deleteUser = async (req, res, next) => {
 
       // TEAM MEMBER DEACTIVATION
       if (user.role === "Team Member") {
-        const [
-          activeMembershipCount,
-          unfinishedTaskCount,
-        ] = await Promise.all([
-          projectMemberModel.countDocuments({
+        const activeProjects = await projectModel
+          .find({ isActive: true })
+          .select("_id")
+          .session(session);
+
+        const activeProjectIds = activeProjects.map(
+          (project) => project._id
+        );
+
+        // Run transaction queries sequentially.
+        const activeMembershipCount =
+          await projectMemberModel.countDocuments({
             userId: user._id,
             isActive: true,
-          }).session(session),
+            projectId: { $in: activeProjectIds },
+          }).session(session);
 
-          taskModel.countDocuments({
+        const unfinishedTaskCount =
+          await taskModel.countDocuments({
             assignedTo: user._id,
             isActive: true,
             status: { $ne: "Completed" },
-          }).session(session),
-        ]);
+            projectId: { $in: activeProjectIds },
+          }).session(session);
 
         if (
           activeMembershipCount > 0 ||
           unfinishedTaskCount > 0
         ) {
           const error = new Error(
-            "This Team Member cannot be deactivated until all active project memberships and unfinished tasks have been resolved"
+            "This Team Member cannot be deactivated until all active project memberships and unfinished tasks in active projects have been resolved"
           );
 
           error.statusCode = 409;

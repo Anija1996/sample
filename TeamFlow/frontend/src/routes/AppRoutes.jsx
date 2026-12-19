@@ -175,6 +175,7 @@ function WorkspaceRoutes() {
               <ProfilePage
                 user={user}
                 onChangePassword={data.changePasswordAction}
+                onUpdateProfile={data.updateMyProfileAction}
               />
             }
           />

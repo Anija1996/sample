@@ -11,7 +11,6 @@ function getStoredSession() {
     if (!stored) return null;
 
     const session = JSON.parse(stored);
-
     const userId = session?.user?._id || session?.user?.id;
 
     if (
@@ -70,6 +69,21 @@ export function AuthProvider({ children }) {
     });
   };
 
+  const updateAuthUser = (updatedUser) => {
+    setAuth((previous) => {
+      if (!previous?.user) return previous;
+
+      return {
+        ...previous,
+        user: {
+          ...previous.user,
+          ...updatedUser,
+          _id: previous.user._id,
+        },
+      };
+    });
+  };
+
   const logout = () => {
     setAuth(null);
   };
@@ -83,6 +97,7 @@ export function AuthProvider({ children }) {
         isAuthenticated: Boolean(auth?.token && auth?.user),
         login,
         logout,
+        updateAuthUser,
       }}
     >
       {children}

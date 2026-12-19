@@ -1,12 +1,16 @@
+
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { Link, useParams } from "react-router-dom";
 
 import Loading from "../components/common/Loading";
 import StatusBadge from "../components/common/StatusBadge";
+import ConfirmDialog from "../components/common/ConfirmDialog";
 import ProjectMembers from "../components/projects/ProjectMembers";
 import TeamForm from "../components/team/TeamForm";
 import TaskTable from "../components/tasks/TaskTable";
+
 import { formatDate } from "../utils/dateUtils";
+import { getId, getName } from "../utils/helpers";
 
 function getMemberUserId(member) {
   const user = member.userId || member.user || member;
@@ -35,6 +39,9 @@ function ProjectDetailsPage({
   });
   const [submitting, setSubmitting] = useState(false);
   const [actionError, setActionError] = useState("");
+
+  const [memberToRemove, setMemberToRemove] = useState(null);
+  const [removingMember, setRemovingMember] = useState(false);
 
   const refreshDetails = useCallback(async () => {
     if (!loadProjectDetails) {
@@ -160,18 +167,47 @@ function ProjectDetailsPage({
     }
   };
 
-  const handleRemoveMember = async (memberId) => {
-    if (!onRemoveMember) return;
+  const requestRemoveMember = (memberId) => {
+    const record = projectMembers.find(
+      (item) => String(getId(item)) === String(memberId)
+    );
 
+    if (!record) return;
+
+    const member = record.userId || record.user || record;
+
+    setActionError("");
+    setMemberToRemove({
+      id: memberId,
+      name: getName(member),
+    });
+  };
+
+  const closeRemoveMemberDialog = () => {
+    if (removingMember) return;
+
+    setMemberToRemove(null);
+    setActionError("");
+  };
+
+  const confirmRemoveMember = async () => {
+    if (!memberToRemove || !onRemoveMember || removingMember) {
+      return;
+    }
+
+    setRemovingMember(true);
     setActionError("");
 
     try {
-      await onRemoveMember(memberId);
+      await onRemoveMember(memberToRemove.id);
       await refreshDetails();
+      setMemberToRemove(null);
     } catch (err) {
       setActionError(
         err.message || "Unable to remove team member."
       );
+    } finally {
+      setRemovingMember(false);
     }
   };
 
@@ -257,7 +293,9 @@ function ProjectDetailsPage({
 
         <ProjectMembers
           members={projectMembers}
-          onRemove={canManage ? handleRemoveMember : undefined}
+          onRemove={
+            canManage ? requestRemoveMember : undefined
+          }
           canManage={canManage}
         />
       </section>
@@ -272,6 +310,21 @@ function ProjectDetailsPage({
         onCancel={closeAddForm}
         loading={submitting}
         isOpen={showAddForm}
+      />
+
+      <ConfirmDialog
+        isOpen={Boolean(memberToRemove)}
+        onClose={closeRemoveMemberDialog}
+        onConfirm={confirmRemoveMember}
+        title="Remove Team Member"
+        message={
+          memberToRemove
+            ? `Are you sure you want to remove ${memberToRemove.name} from this project? Unfinished tasks assigned to this member will become unassigned.`
+            : ""
+        }
+        confirmText="Remove Member"
+        isLoading={removingMember}
+        danger
       />
 
       <section className="content-section">

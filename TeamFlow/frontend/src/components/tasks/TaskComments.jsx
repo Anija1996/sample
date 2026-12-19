@@ -3,6 +3,7 @@ import { useState } from "react";
 import { useAuth } from "../../hooks/useAuth";
 import { formatDateTime } from "../../utils/dateUtils";
 import { getId } from "../../utils/helpers";
+import ConfirmDialog from "../common/ConfirmDialog";
 
 function TaskComments({
   task,
@@ -20,6 +21,7 @@ function TaskComments({
   const [editingText, setEditingText] = useState("");
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
+  const [commentToDelete, setCommentToDelete] = useState(null);
 
   const submitComment = async (event) => {
     event.preventDefault();
@@ -80,19 +82,36 @@ function TaskComments({
     }
   };
 
-  const removeComment = async (commentItem) => {
-    if (!canComment || !onDelete) return;
+  const requestDelete = (commentItem) => {
+    if (!canComment || !onDelete || loading) return;
 
     const author = commentItem.userId || commentItem.user;
     const authorId = getId(author);
 
     if (String(authorId) !== String(getId(user))) return;
 
+    setError("");
+    setCommentToDelete(commentItem);
+  };
+
+  const closeDeleteDialog = () => {
+    if (loading) return;
+
+    setCommentToDelete(null);
+    setError("");
+  };
+
+  const confirmDelete = async () => {
+    if (!commentToDelete || !canComment || !onDelete || loading) {
+      return;
+    }
+
     setLoading(true);
     setError("");
 
     try {
-      await onDelete(getId(commentItem), getId(task));
+      await onDelete(getId(commentToDelete), getId(task));
+      setCommentToDelete(null);
     } catch (err) {
       setError(err.message || "Unable to delete comment.");
     } finally {
@@ -140,7 +159,11 @@ function TaskComments({
         </form>
       )}
 
-      {error && <p className="form-error">{error}</p>}
+      {error && !commentToDelete && (
+        <p className="form-error" role="alert">
+          {error}
+        </p>
+      )}
 
       <div className="comment-list">
         {comments.length === 0 ? (
@@ -206,6 +229,7 @@ function TaskComments({
                         setEditingId(getId(item));
                         setEditingText(item.comment || "");
                       }}
+                      disabled={loading}
                     >
                       Edit
                     </button>
@@ -213,7 +237,7 @@ function TaskComments({
                     <button
                       type="button"
                       className="btn btn-small btn-danger"
-                      onClick={() => removeComment(item)}
+                      onClick={() => requestDelete(item)}
                       disabled={loading}
                     >
                       Delete
@@ -225,6 +249,23 @@ function TaskComments({
           })
         )}
       </div>
+
+      <ConfirmDialog
+        isOpen={Boolean(commentToDelete)}
+        onClose={closeDeleteDialog}
+        onConfirm={confirmDelete}
+        title="Delete Comment"
+        message="Are you sure you want to permanently delete this comment?"
+        confirmText="Delete Comment"
+        isLoading={loading}
+        danger
+      >
+        {error && commentToDelete && (
+          <p className="form-error" role="alert">
+            {error}
+          </p>
+        )}
+      </ConfirmDialog>
     </section>
   );
 }

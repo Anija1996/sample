@@ -64,6 +64,18 @@ function ProjectsPage({
     setShowForm(true);
   };
 
+  const requestDelete = (project) => {
+    setError("");
+    setProjectToDelete(project);
+  };
+
+  const closeDeleteDialog = () => {
+    if (submitting) return;
+
+    setProjectToDelete(null);
+    setError("");
+  };
+
   const handleSubmit = async (formData) => {
     setSubmitting(true);
     setError("");
@@ -86,7 +98,7 @@ function ProjectsPage({
   };
 
   const handleDelete = async () => {
-    if (!projectToDelete) return;
+    if (!projectToDelete || !onDelete || submitting) return;
 
     setSubmitting(true);
     setError("");
@@ -95,7 +107,7 @@ function ProjectsPage({
       await onDelete(projectToDelete._id);
       setProjectToDelete(null);
     } catch (err) {
-      setError(err.message || "Unable to delete project.");
+      setError(err.message || "Unable to deactivate project.");
     } finally {
       setSubmitting(false);
     }
@@ -126,7 +138,7 @@ function ProjectsPage({
         placeholder="Search projects..."
       />
 
-      {error && !showForm && (
+      {error && !showForm && !projectToDelete && (
         <p className="form-error" role="alert">
           {error}
         </p>
@@ -150,9 +162,7 @@ function ProjectsPage({
               key={project._id}
               project={project}
               onEdit={canManage ? openEditForm : undefined}
-              onDelete={
-                canManage ? setProjectToDelete : undefined
-              }
+              onDelete={canManage ? requestDelete : undefined}
             />
           ))}
         </div>
@@ -182,9 +192,7 @@ function ProjectsPage({
 
       <ConfirmDialog
         isOpen={Boolean(projectToDelete)}
-        onClose={() => {
-          if (!submitting) setProjectToDelete(null);
-        }}
+        onClose={closeDeleteDialog}
         onConfirm={handleDelete}
         title="Deactivate Project"
         message={`Are you sure you want to deactivate "${
@@ -192,7 +200,14 @@ function ProjectsPage({
         }"?`}
         confirmText="Deactivate"
         isLoading={submitting}
-      />
+        danger
+      >
+        {error && projectToDelete && (
+          <p className="form-error" role="alert">
+            {error}
+          </p>
+        )}
+      </ConfirmDialog>
     </section>
   );
 }

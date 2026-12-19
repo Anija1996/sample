@@ -6,6 +6,7 @@ import {
   getUsers,
   createUser,
   updateUser,
+  updateMyProfile,
   deactivateUser,
 } from "../services/userService";
 
@@ -51,7 +52,7 @@ function extractObject(result) {
 }
 
 function useTeamFlow() {
-  const { token, user } = useAuth();
+  const { token, user, updateAuthUser } = useAuth();
 
   const [users, setUsers] = useState([]);
   const [projects, setProjects] = useState([]);
@@ -388,6 +389,22 @@ function useTeamFlow() {
     }
   };
 
+  const updateMyProfileAction = async (data) => {
+    setError("");
+
+    try {
+      const result = await updateMyProfile(data, token);
+      const updatedUser = extractObject(result);
+
+      updateAuthUser(updatedUser);
+
+      return updatedUser;
+    } catch (err) {
+      setError(err.message || "Unable to update profile.");
+      throw err;
+    }
+  };
+
   return {
     users,
     projects,
@@ -438,6 +455,9 @@ function useTeamFlow() {
 
     changePassword: changePasswordAction,
     changePasswordAction,
+
+    updateMyProfile: updateMyProfileAction,
+    updateMyProfileAction,
   };
 }
 

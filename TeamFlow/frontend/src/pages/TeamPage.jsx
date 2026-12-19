@@ -4,8 +4,9 @@ import { useMemo, useState } from "react";
 import SearchBar from "../components/common/SearchBar";
 import TeamTable from "../components/team/TeamTable";
 import EmptyState from "../components/common/EmptyState";
+import ConfirmDialog from "../components/common/ConfirmDialog";
 
-import { getName } from "../utils/helpers";
+import { getId, getName } from "../utils/helpers";
 
 function TeamPage({
   members = [],
@@ -14,6 +15,9 @@ function TeamPage({
   canManage = false,
 }) {
   const [search, setSearch] = useState("");
+  const [memberToRemove, setMemberToRemove] = useState(null);
+  const [removing, setRemoving] = useState(false);
+  const [removeError, setRemoveError] = useState("");
 
   const membersWithProjectNames = useMemo(() => {
     return members.map((record) => {
@@ -56,6 +60,48 @@ function TeamPage({
     });
   }, [membersWithProjectNames, search]);
 
+  const requestRemove = (memberId) => {
+    const record = membersWithProjectNames.find(
+      (item) => String(getId(item)) === String(memberId)
+    );
+
+    if (!record) return;
+
+    const member = record.userId || record.user || record;
+
+    setRemoveError("");
+    setMemberToRemove({
+      id: memberId,
+      name: getName(member),
+      projectName: record.projectName,
+    });
+  };
+
+  const closeRemoveDialog = () => {
+    if (removing) return;
+
+    setMemberToRemove(null);
+    setRemoveError("");
+  };
+
+  const confirmRemove = async () => {
+    if (!memberToRemove || !onRemove || removing) return;
+
+    setRemoving(true);
+    setRemoveError("");
+
+    try {
+      await onRemove(memberToRemove.id);
+      setMemberToRemove(null);
+    } catch (err) {
+      setRemoveError(
+        err.message || "Unable to remove this team member."
+      );
+    } finally {
+      setRemoving(false);
+    }
+  };
+
   return (
     <div className="page-container">
       <div className="page-heading">
@@ -81,10 +127,31 @@ function TeamPage({
       ) : (
         <TeamTable
           members={filteredMembers}
-          onRemove={canManage ? onRemove : undefined}
+          onRemove={canManage ? requestRemove : undefined}
           canManage={canManage}
         />
       )}
+
+      <ConfirmDialog
+        isOpen={Boolean(memberToRemove)}
+        onClose={closeRemoveDialog}
+        onConfirm={confirmRemove}
+        title="Remove Team Member"
+        message={
+          memberToRemove
+            ? `Are you sure you want to remove ${memberToRemove.name} from ${memberToRemove.projectName}? Unfinished tasks assigned to this member will become unassigned.`
+            : ""
+        }
+        confirmText="Remove Member"
+        isLoading={removing}
+        danger
+      >
+        {removeError && (
+          <p className="form-error" role="alert">
+            {removeError}
+          </p>
+        )}
+      </ConfirmDialog>
     </div>
   );
 }
