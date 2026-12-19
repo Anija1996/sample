@@ -1,7 +1,10 @@
 
 import { useState } from "react";
+
 import StatusBadge from "../common/StatusBadge";
 import ConfirmDialog from "../common/ConfirmDialog";
+import EmptyState from "../common/EmptyState";
+
 import { formatDate } from "../../utils/dateUtils";
 import { TASK_STATUSES } from "../../constants";
 import { getId } from "../../utils/helpers";
@@ -43,119 +46,126 @@ function TaskTable({
         </p>
       )}
 
-      <div className="table-wrapper">
-        <table className="data-table">
-          <thead>
-            <tr>
-              <th>Task</th>
-              <th>Project</th>
-              <th>Assigned To</th>
-              <th>Priority</th>
-              <th>Status</th>
-              <th>Deadline</th>
-              <th>Actions</th>
-            </tr>
-          </thead>
+      {tasks.length === 0 ? (
+        <EmptyState
+          title="No tasks available"
+          message="Tasks created for this project will appear here."
+        />
+      ) : (
+        <div className="table-wrapper task-table-wrapper">
+          <table className="data-table task-data-table">
+            <thead>
+              <tr>
+                <th>Task</th>
+                <th>Project</th>
+                <th>Assigned To</th>
+                <th>Priority</th>
+                <th>Status</th>
+                <th>Deadline</th>
+                <th>Actions</th>
+              </tr>
+            </thead>
 
-          <tbody>
-            {tasks.map((task) => {
-              const taskId = getId(task);
-              const assignedUser = task.assignedTo;
+            <tbody>
+              {tasks.map((task) => {
+                const taskId = getId(task);
+                const assignedUser = task.assignedTo;
 
-              return (
-                <tr key={taskId}>
-                  <td>
-                    <strong>{task.title}</strong>
+                return (
+                  <tr key={taskId}>
+                    <td>
+                      <strong>{task.title}</strong>
 
-                    {task.description && (
-                      <p className="table-description">
-                        {task.description}
-                      </p>
-                    )}
-                  </td>
-
-                  <td>
-                    {task.projectId?.projectName || "—"}
-                  </td>
-
-                  <td>
-                    {assignedUser?.name || "Unassigned"}
-                  </td>
-
-                  <td>
-                    <StatusBadge
-                      status={task.priority}
-                      type="priority"
-                    />
-                  </td>
-
-                  <td>
-                    {canUpdateStatus ? (
-                      <select
-                        className="form-control status-select"
-                        value={task.status}
-                        onChange={(event) =>
-                          onStatusChange?.(
-                            taskId,
-                            event.target.value
-                          )
-                        }
-                      >
-                        {TASK_STATUSES.map((status) => (
-                          <option key={status} value={status}>
-                            {status}
-                          </option>
-                        ))}
-                      </select>
-                    ) : (
-                      <StatusBadge status={task.status} />
-                    )}
-                  </td>
-
-                  <td>{formatDate(task.currentDeadline)}</td>
-
-                  <td>
-                    <div className="table-actions">
-                      {onComments && (
-                        <button
-                          type="button"
-                          className="btn btn-small btn-secondary"
-                          onClick={() => onComments(task)}
-                        >
-                          Comments
-                        </button>
+                      {task.description && (
+                        <p className="table-description">
+                          {task.description}
+                        </p>
                       )}
+                    </td>
 
-                      {canManage && onEdit && (
-                        <button
-                          type="button"
-                          className="btn btn-small btn-secondary"
-                          onClick={() => onEdit(task)}
-                        >
-                          Edit
-                        </button>
-                      )}
+                    <td>
+                      {task.projectId?.projectName || "—"}
+                    </td>
 
-                      {canManage && onDelete && (
-                        <button
-                          type="button"
-                          className="btn btn-small btn-danger"
-                          onClick={() => {
-                            setError("");
-                            setTaskToDelete(task);
-                          }}
+                    <td>
+                      {assignedUser?.name || "Unassigned"}
+                    </td>
+
+                    <td>
+                      <StatusBadge
+                        status={task.priority}
+                        type="priority"
+                      />
+                    </td>
+
+                    <td>
+                      {canUpdateStatus ? (
+                        <select
+                          className="form-control status-select"
+                          value={task.status}
+                          onChange={(event) =>
+                            onStatusChange?.(
+                              taskId,
+                              event.target.value
+                            )
+                          }
                         >
-                          Deactivate
-                        </button>
+                          {TASK_STATUSES.map((status) => (
+                            <option key={status} value={status}>
+                              {status}
+                            </option>
+                          ))}
+                        </select>
+                      ) : (
+                        <StatusBadge status={task.status} />
                       )}
-                    </div>
-                  </td>
-                </tr>
-              );
-            })}
-          </tbody>
-        </table>
-      </div>
+                    </td>
+
+                    <td>{formatDate(task.currentDeadline)}</td>
+
+                    <td>
+                      <div className="table-actions">
+                        {onComments && (
+                          <button
+                            type="button"
+                            className="btn btn-small btn-secondary"
+                            onClick={() => onComments(task)}
+                          >
+                            Comments
+                          </button>
+                        )}
+
+                        {canManage && onEdit && (
+                          <button
+                            type="button"
+                            className="btn btn-small btn-secondary"
+                            onClick={() => onEdit(task)}
+                          >
+                            Edit
+                          </button>
+                        )}
+
+                        {canManage && onDelete && (
+                          <button
+                            type="button"
+                            className="btn btn-small btn-danger"
+                            onClick={() => {
+                              setError("");
+                              setTaskToDelete(task);
+                            }}
+                          >
+                            Deactivate
+                          </button>
+                        )}
+                      </div>
+                    </td>
+                  </tr>
+                );
+              })}
+            </tbody>
+          </table>
+        </div>
+      )}
 
       <ConfirmDialog
         isOpen={Boolean(taskToDelete)}

@@ -125,7 +125,17 @@ function useTeamFlow() {
   }, [token, user, isAdmin, isManager]);
 
   useEffect(() => {
-    loadWorkspace();
+    let active = true;
+
+    Promise.resolve().then(() => {
+      if (active) {
+        loadWorkspace();
+      }
+    });
+
+    return () => {
+      active = false;
+    };
   }, [loadWorkspace]);
 
   const loadProjectDetails = useCallback(

@@ -22,6 +22,10 @@ function getId(value) {
   return value._id || value.id || "";
 }
 
+function getInitial(name) {
+  return (name || "U").charAt(0).toUpperCase();
+}
+
 function UserManagementPage({
   users = [],
   projects = [],
@@ -53,6 +57,9 @@ function UserManagementPage({
       )
     );
   }, [users, search]);
+
+  const activeUsers = users.filter((user) => user.isActive).length;
+  const inactiveUsers = users.length - activeUsers;
 
   const activeProjectsForSelectedManager = useMemo(() => {
     if (selectedUser?.role !== "Project Manager") {
@@ -177,12 +184,17 @@ function UserManagementPage({
   };
 
   return (
-    <div className="page-container">
+    <div className="page-container user-management-page">
       <div className="page-heading">
         <div>
+          <span className="dashboard-eyebrow">
+            WORKSPACE ADMINISTRATION
+          </span>
+
           <h1>User Management</h1>
+
           <p>
-            Create and manage Project Manager and Team Member accounts.
+            Create accounts and manage Project Managers and Team Members.
           </p>
         </div>
 
@@ -191,68 +203,132 @@ function UserManagementPage({
           className="btn btn-primary"
           onClick={openCreate}
         >
-          Create User
+          + Create User
         </button>
       </div>
 
-      <SearchBar
-        value={search}
-        onChange={setSearch}
-        placeholder="Search users..."
-      />
-
-      {filteredUsers.length === 0 ? (
-        <EmptyState
-          title="No users found"
-          message="Create a user account or change your search."
-          action={openCreate}
-          actionLabel="Create User"
-        />
-      ) : (
-        <div className="table-wrapper">
-          <table className="data-table">
-            <thead>
-              <tr>
-                <th>Name</th>
-                <th>Email</th>
-                <th>Role</th>
-                <th>Designation</th>
-                <th>Status</th>
-                <th>Actions</th>
-              </tr>
-            </thead>
-
-            <tbody>
-              {filteredUsers.map((item) => (
-                <tr key={item._id}>
-                  <td>{item.name}</td>
-                  <td>{item.email}</td>
-                  <td>{item.role}</td>
-                  <td>{item.designation || "—"}</td>
-                  <td>
-                    {item.isActive ? "Active" : "Inactive"}
-                  </td>
-                  <td>
-                    {item.isActive ? (
-                      <button
-                        type="button"
-                        className="btn btn-small btn-danger"
-                        onClick={() => openDeactivate(item)}
-                      >
-                        Deactivate
-                      </button>
-                    ) : (
-                      <span className="muted-text">
-                        Deactivated
-                      </span>
-                    )}
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
+      <div className="user-summary-grid">
+        <div className="user-summary-card">
+          <span>Total Users</span>
+          <strong>{users.length}</strong>
+          <small>All registered accounts</small>
         </div>
-      )}
+
+        <div className="user-summary-card">
+          <span>Active Users</span>
+          <strong>{activeUsers}</strong>
+          <small>Currently active accounts</small>
+        </div>
+
+        <div className="user-summary-card">
+          <span>Inactive Users</span>
+          <strong>{inactiveUsers}</strong>
+          <small>Deactivated accounts</small>
+        </div>
+      </div>
+
+      <section className="user-table-section">
+        <div className="user-table-heading">
+          <div>
+            <h2>All Users</h2>
+            <p>Manage workspace account access.</p>
+          </div>
+
+          <span>{filteredUsers.length} users</span>
+        </div>
+
+        <div className="user-search">
+          <SearchBar
+            value={search}
+            onChange={setSearch}
+            placeholder="Search by name, email, role or designation..."
+          />
+        </div>
+
+        {filteredUsers.length === 0 ? (
+          <EmptyState
+            title="No users found"
+            message="Create a user account or change your search."
+            action={openCreate}
+            actionLabel="Create User"
+          />
+        ) : (
+          <div className="table-wrapper">
+            <table className="data-table user-data-table">
+              <thead>
+                <tr>
+                  <th>User</th>
+                  <th>Role</th>
+                  <th>Designation</th>
+                  <th>Status</th>
+                  <th>Actions</th>
+                </tr>
+              </thead>
+
+              <tbody>
+                {filteredUsers.map((item) => (
+                  <tr key={item._id}>
+                    <td>
+                      <div className="user-table-person">
+                        <div className="user-table-avatar">
+                          {item.profileImage ? (
+                            <img
+                              src={item.profileImage}
+                              alt={item.name}
+                            />
+                          ) : (
+                            getInitial(item.name)
+                          )}
+                        </div>
+
+                        <div>
+                          <strong>{item.name}</strong>
+                          <span>{item.email}</span>
+                        </div>
+                      </div>
+                    </td>
+
+                    <td>
+                      <span className="user-role-label">
+                        {item.role}
+                      </span>
+                    </td>
+
+                    <td>{item.designation || "—"}</td>
+
+                    <td>
+                      <span
+                        className={`user-account-status ${
+                          item.isActive ? "active" : "inactive"
+                        }`}
+                      >
+                        <span />
+                        {item.isActive ? "Active" : "Inactive"}
+                      </span>
+                    </td>
+
+                    <td>
+                      {item.isActive ? (
+                        <button
+                          type="button"
+                          className="btn btn-small btn-danger"
+                          onClick={() => openDeactivate(item)}
+                        >
+                          Deactivate
+                        </button>
+                      ) : (
+                        <span className="muted-text">
+                          Deactivated
+                        </span>
+                      )}
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        )}
+      </section>
 
       <Modal
         title="Create User"
@@ -314,7 +390,9 @@ function UserManagementPage({
           />
 
           {error && (
-            <p className="form-error">{error}</p>
+            <p className="form-error" role="alert">
+              {error}
+            </p>
           )}
 
           <div className="form-actions">
@@ -408,7 +486,9 @@ function UserManagementPage({
         )}
 
         {error && (
-          <p className="form-error">{error}</p>
+          <p className="form-error" role="alert">
+            {error}
+          </p>
         )}
       </ConfirmDialog>
     </div>

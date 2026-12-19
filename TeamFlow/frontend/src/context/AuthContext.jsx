@@ -1,8 +1,6 @@
-
-import { createContext, useEffect, useState } from "react";
+import { useEffect, useState } from "react";
+import { AuthContext } from "./AuthContextValue";
 import { SESSION_KEY } from "../constants";
-
-export const AuthContext = createContext(null);
 
 function getStoredSession() {
   try {
@@ -38,7 +36,7 @@ function getStoredSession() {
   }
 }
 
-export function AuthProvider({ children }) {
+function AuthProvider({ children }) {
   const [auth, setAuth] = useState(getStoredSession);
 
   useEffect(() => {
@@ -104,3 +102,5 @@ export function AuthProvider({ children }) {
     </AuthContext.Provider>
   );
 }
+
+export { AuthProvider };

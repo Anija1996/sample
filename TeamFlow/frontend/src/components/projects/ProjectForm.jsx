@@ -1,5 +1,4 @@
-
-import { useEffect, useState } from "react";
+import { useState } from "react";
 
 import Field from "../common/Field";
 import { PROJECT_STATUSES } from "../../constants";
@@ -25,6 +24,22 @@ function getDateValue(value) {
     : date.toISOString().slice(0, 10);
 }
 
+function getInitialForm(project) {
+  if (!project) return initialForm;
+
+  return {
+    projectName: project.projectName || "",
+    description: project.description || "",
+    startDate: getDateValue(project.startDate),
+    originalDeadline: getDateValue(project.originalDeadline),
+    currentDeadline: getDateValue(
+      project.currentDeadline || project.originalDeadline
+    ),
+    status: project.status || "Not Started",
+    projectManager: getId(project.projectManager),
+  };
+}
+
 function ProjectForm({
   project,
   users = [],
@@ -33,30 +48,8 @@ function ProjectForm({
   onCancel,
   isSubmitting = false,
 }) {
-  const [form, setForm] = useState(initialForm);
+  const [form, setForm] = useState(() => getInitialForm(project));
   const [error, setError] = useState("");
-
-  useEffect(() => {
-    if (project) {
-      setForm({
-        projectName: project.projectName || "",
-        description: project.description || "",
-        startDate: getDateValue(project.startDate),
-        originalDeadline: getDateValue(
-          project.originalDeadline
-        ),
-        currentDeadline: getDateValue(
-          project.currentDeadline || project.originalDeadline
-        ),
-        status: project.status || "Not Started",
-        projectManager: getId(project.projectManager),
-      });
-    } else {
-      setForm(initialForm);
-    }
-
-    setError("");
-  }, [project]);
 
   const updateField = (event) => {
     const { name, value } = event.target;

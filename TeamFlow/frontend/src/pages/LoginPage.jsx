@@ -1,5 +1,6 @@
 
 import { Link } from "react-router-dom";
+
 import Field from "../components/common/Field";
 import { useLogin } from "../hooks/useLogin";
 
@@ -13,62 +14,113 @@ function LoginPage() {
   } = useLogin();
 
   return (
-    <div className="auth-page">
-      <div className="auth-card">
-        <div className="auth-brand">
+    <div className="auth-page login-page">
+      <div className="auth-decoration">
+        <div className="auth-decoration-content">
+          <div className="auth-logo-mark">✦</div>
+
           <h1>TeamFlow</h1>
-          <p>Sign in to your workspace.</p>
+
+          <p>
+            Bring your projects, people and tasks together
+            in one organized workspace.
+          </p>
+
+          <div className="auth-feature-list">
+            <div>
+              <span>✓</span>
+              <p>Manage projects with clarity</p>
+            </div>
+
+            <div>
+              <span>✓</span>
+              <p>Stay on top of every task</p>
+            </div>
+
+            <div>
+              <span>✓</span>
+              <p>Keep your team aligned</p>
+            </div>
+          </div>
         </div>
+      </div>
 
-        <form className="form-stack" onSubmit={handleLogin}>
-          <Field
-            label="Role"
-            name="role"
-            type="select"
-            value={form.role}
-            onChange={updateField}
-            options={[
-              "Admin",
-              "Project Manager",
-              "Team Member",
-            ]}
-            required
-          />
+      <div className="auth-form-area">
+        <div className="auth-card login-card">
+          <div className="auth-brand">
+            <span className="auth-eyebrow">
+              TEAMFLOW WORKSPACE
+            </span>
 
-          <Field
-            label="Email Address"
-            name="email"
-            type="email"
-            value={form.email}
-            onChange={updateField}
-            placeholder="Enter your email"
-            required
-          />
+            <h2>Welcome</h2>
 
-          <Field
-            label="Password"
-            name="password"
-            type="password"
-            value={form.password}
-            onChange={updateField}
-            placeholder="Enter your password"
-            required
-          />
+            <p>
+              Sign in to continue to your workspace.
+            </p>
+          </div>
 
-          {error && <p className="form-error">{error}</p>}
-
-          <button
-            type="submit"
-            className="btn btn-primary"
-            disabled={loading}
+          <form
+            className="form-stack"
+            onSubmit={handleLogin}
           >
-            {loading ? "Signing in..." : "Login"}
-          </button>
-        </form>
+            <Field
+              label="Role"
+              name="role"
+              type="select"
+              value={form.role}
+              onChange={updateField}
+              options={[
+                "Admin",
+                "Project Manager",
+                "Team Member",
+              ]}
+              required
+            />
 
-        <Link to="/forgot-password" className="auth-link">
-          Forgot Password?
-        </Link>
+            <Field
+              label="Email Address"
+              name="email"
+              type="email"
+              value={form.email}
+              onChange={updateField}
+              placeholder="Enter your email"
+              required
+            />
+
+            <Field
+              label="Password"
+              name="password"
+              type="password"
+              value={form.password}
+              onChange={updateField}
+              placeholder="Enter your password"
+              required
+            />
+
+            {error && (
+              <p className="form-error" role="alert">
+                {error}
+              </p>
+            )}
+
+            <button
+              type="submit"
+              className="btn btn-primary login-submit"
+              disabled={loading}
+            >
+              {loading ? "Signing in..." : "Sign In"}
+            </button>
+          </form>
+
+          <div className="auth-footer">
+            <Link
+              to="/forgot-password"
+              className="auth-link"
+            >
+              Forgot Password?
+            </Link>
+          </div>
+        </div>
       </div>
     </div>
   );

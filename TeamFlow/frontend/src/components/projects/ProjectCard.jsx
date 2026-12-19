@@ -4,35 +4,69 @@ import { formatDate } from "../../utils/dateUtils";
 import StatusBadge from "../common/StatusBadge";
 
 function ProjectCard({ project, onEdit, onDelete }) {
+  const deadline =
+    project.currentDeadline || project.originalDeadline;
+
+  const isOverdue =
+    deadline &&
+    new Date(deadline).setHours(0, 0, 0, 0) <
+      new Date().setHours(0, 0, 0, 0) &&
+    project.status !== "Completed";
+
   return (
-    <article className="project-card">
-      <div className="project-card-footer">
+    <article className="project-card project-card-modern">
+      <div className="project-card-top">
+        <div className="project-card-symbol">▣</div>
         <StatusBadge status={project.status} />
-        <span className="muted-text">
-          {formatDate(
-            project.currentDeadline || project.originalDeadline
-          )}
-        </span>
       </div>
 
       <h3>{project.projectName}</h3>
 
-      <p>{project.description || "No description available."}</p>
+      <p className="project-card-description">
+        {project.description || "No description available."}
+      </p>
 
-      <div className="project-card-details">
-        <p>
-          Project Manager:{" "}
-          {project.projectManager?.name || "Not specified"}
-        </p>
-        <p>Start: {formatDate(project.startDate)}</p>
+      <div className="project-card-manager">
+        <div className="project-manager-avatar">
+          {(project.projectManager?.name || "P")
+            .charAt(0)
+            .toUpperCase()}
+        </div>
+
+        <div>
+          <span>Project Manager</span>
+          <strong>
+            {project.projectManager?.name || "Not specified"}
+          </strong>
+        </div>
       </div>
 
-      <div className="project-card-footer">
+      <div className="project-card-deadline">
+        <div>
+          <span>Start date</span>
+          <strong>{formatDate(project.startDate)}</strong>
+        </div>
+
+        <div>
+          <span>Deadline</span>
+          <strong className={isOverdue ? "overdue-text" : ""}>
+            {formatDate(deadline)}
+          </strong>
+        </div>
+      </div>
+
+      {isOverdue && (
+        <span className="project-overdue-label">
+          Overdue
+        </span>
+      )}
+
+      <div className="project-card-actions">
         <Link
           to={`/projects/${project._id}`}
-          className="btn btn-secondary btn-small"
+          className="btn btn-primary btn-small"
         >
-          View Details
+          View Project
         </Link>
 
         <div className="table-actions">

@@ -1,5 +1,6 @@
 
 import { useMemo, useState } from "react";
+
 import ProjectCard from "../components/projects/ProjectCard";
 import ProjectForm from "../components/projects/ProjectForm";
 import Modal from "../components/common/Modal";
@@ -43,6 +44,14 @@ function ProjectsPage({
       ]),
     [projects, search]
   );
+
+  const activeProjects = projects.filter(
+    (project) => project.isActive !== false
+  ).length;
+
+  const completedProjects = projects.filter(
+    (project) => project.status === "Completed"
+  ).length;
 
   const closeForm = () => {
     if (submitting) return;
@@ -114,11 +123,18 @@ function ProjectsPage({
   };
 
   return (
-    <section className="page-container">
+    <section className="page-container projects-page">
       <div className="page-heading">
         <div>
+          <span className="dashboard-eyebrow">
+            PROJECT WORKSPACE
+          </span>
+
           <h1>Projects</h1>
-          <p>View and manage workspace projects.</p>
+
+          <p>
+            Organize work, follow deadlines and track project progress.
+          </p>
         </div>
 
         {canManage && (
@@ -127,16 +143,47 @@ function ProjectsPage({
             className="btn btn-primary"
             onClick={openCreateForm}
           >
-            Create Project
+            + Create Project
           </button>
         )}
       </div>
 
-      <SearchBar
-        value={search}
-        onChange={setSearch}
-        placeholder="Search projects..."
-      />
+      <div className="projects-summary-grid">
+        <div className="projects-summary-card">
+          <span>Total Projects</span>
+          <strong>{projects.length}</strong>
+          <small>Projects in your workspace</small>
+        </div>
+
+        <div className="projects-summary-card">
+          <span>Active Projects</span>
+          <strong>{activeProjects}</strong>
+          <small>Currently active</small>
+        </div>
+
+        <div className="projects-summary-card">
+          <span>Completed Projects</span>
+          <strong>{completedProjects}</strong>
+          <small>Successfully completed</small>
+        </div>
+      </div>
+
+      <div className="projects-list-heading">
+        <div>
+          <h2>All Projects</h2>
+          <p>Browse and manage your projects.</p>
+        </div>
+
+        <span>{filteredProjects.length} results</span>
+      </div>
+
+      <div className="projects-search">
+        <SearchBar
+          value={search}
+          onChange={setSearch}
+          placeholder="Search projects by name, description or status..."
+        />
+      </div>
 
       {error && !showForm && !projectToDelete && (
         <p className="form-error" role="alert">

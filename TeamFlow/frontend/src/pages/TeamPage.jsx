@@ -103,26 +103,45 @@ function TeamPage({
   };
 
   return (
-    <div className="page-container">
+    <div className="page-container team-page">
       <div className="page-heading">
         <div>
+          <span className="dashboard-eyebrow">
+            PEOPLE AND COLLABORATION
+          </span>
+
           <h1>Team</h1>
+
           <p>
-            View members assigned to your projects.
+            View the people assigned to your projects.
           </p>
         </div>
       </div>
 
-      <SearchBar
-        value={search}
-        onChange={setSearch}
-        placeholder="Search by name, email or project..."
-      />
+      <div className="team-summary">
+        <div>
+          <span>Project Memberships</span>
+          <strong>{members.length}</strong>
+        </div>
+
+        <div>
+          <span>Search Results</span>
+          <strong>{filteredMembers.length}</strong>
+        </div>
+      </div>
+
+      <div className="team-search">
+        <SearchBar
+          value={search}
+          onChange={setSearch}
+          placeholder="Search by name, email or project..."
+        />
+      </div>
 
       {filteredMembers.length === 0 ? (
         <EmptyState
           title="No team members found"
-          message="There are no matching team members."
+          message="There are no matching team members in this project workspace."
         />
       ) : (
         <TeamTable

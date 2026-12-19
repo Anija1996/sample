@@ -1,3 +1,4 @@
+
 import EmptyState from "../common/EmptyState";
 
 import {
@@ -21,7 +22,7 @@ function ProjectMembers({
   }
 
   return (
-    <div className="member-grid">
+    <div className="member-grid project-member-grid">
       {members.map((record, index) => {
         const member =
           record.userId || record.user || record;
@@ -30,7 +31,7 @@ function ProjectMembers({
 
         return (
           <article
-            className="member-card"
+            className="member-card project-member-card"
             key={
               memberId ||
               `${member.email || "member"}-${index}`
@@ -50,7 +51,7 @@ function ProjectMembers({
             <div className="member-info">
               <h3>{getName(member)}</h3>
 
-              <p>{member.email || ""}</p>
+              <p>{member.email || "No email available"}</p>
 
               <span>
                 {member.designation ||
@@ -65,7 +66,7 @@ function ProjectMembers({
                 className="btn btn-small btn-danger"
                 onClick={() => onRemove?.(memberId)}
               >
-                Remove
+                Remove from Project
               </button>
             )}
           </article>

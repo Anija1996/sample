@@ -1,9 +1,14 @@
+
 import { useMemo, useState } from "react";
 
 import SearchBar from "../components/common/SearchBar";
 import EmptyState from "../components/common/EmptyState";
 
 import { formatDateTime } from "../utils/dateUtils";
+
+function getInitial(name) {
+  return (name || "U").charAt(0).toUpperCase();
+}
 
 function ActivityPage({ activities = [] }) {
   const [search, setSearch] = useState("");
@@ -23,56 +28,94 @@ function ActivityPage({ activities = [] }) {
         performer,
         project,
       ].some((value) =>
-        value.toLowerCase().includes(query)
+        String(value).toLowerCase().includes(query)
       );
     });
   }, [activities, search]);
 
   return (
-    <div className="page-container">
+    <div className="page-container activity-page">
       <div className="page-heading">
         <div>
+          <span className="dashboard-eyebrow">
+            WORKSPACE HISTORY
+          </span>
+
           <h1>Activity</h1>
+
           <p>
-            Review activity recorded across your projects.
+            Review actions and updates recorded across your projects.
           </p>
         </div>
       </div>
 
-      <SearchBar
-        value={search}
-        onChange={setSearch}
-        placeholder="Search activity..."
-      />
+      <div className="activity-summary">
+        <div>
+          <span>Total Activities</span>
+          <strong>{activities.length}</strong>
+        </div>
+
+        <div>
+          <span>Matching Activities</span>
+          <strong>{filteredActivities.length}</strong>
+        </div>
+      </div>
+
+      <div className="activity-search">
+        <SearchBar
+          value={search}
+          onChange={setSearch}
+          placeholder="Search descriptions, people or projects..."
+        />
+      </div>
 
       {filteredActivities.length === 0 ? (
         <EmptyState
           title="No activity found"
-          message="Project activity will appear here."
+          message="Project activity will appear here when actions are recorded."
         />
       ) : (
-        <div className="activity-list activity-page-list">
-          {filteredActivities.map((activity) => (
-            <article
-              className="activity-item"
-              key={activity._id}
-            >
-              <div className="activity-indicator" />
+        <section className="activity-timeline">
+          <div className="activity-timeline-heading">
+            <h2>Recent Activity</h2>
+            <span>{filteredActivities.length} records</span>
+          </div>
 
-              <div className="activity-details">
-                <p>{activity.description}</p>
+          <div className="activity-timeline-list">
+            {filteredActivities.map((activity) => {
+              const performer =
+                activity.performedBy?.name || "User";
 
-                <span>
-                  {activity.performedBy?.name || "User"}
-                  {" · "}
-                  {activity.projectId?.projectName || "Project"}
-                  {" · "}
-                  {formatDateTime(activity.createdAt)}
-                </span>
-              </div>
-            </article>
-          ))}
-        </div>
+              const project =
+                activity.projectId?.projectName || "Project";
+
+              return (
+                <article
+                  className="activity-timeline-item"
+                  key={activity._id}
+                >
+                  <div className="activity-timeline-avatar">
+                    {getInitial(performer)}
+                  </div>
+
+                  <div className="activity-timeline-content">
+                    <p>{activity.description}</p>
+
+                    <div className="activity-meta">
+                      <span>{performer}</span>
+                      <span>{project}</span>
+                      <span>
+                        {formatDateTime(activity.createdAt)}
+                      </span>
+                    </div>
+                  </div>
+
+                  <div className="activity-timeline-dot" />
+                </article>
+              );
+            })}
+          </div>
+        </section>
       )}
     </div>
   );

@@ -127,6 +127,19 @@ function ProjectDetailsPage({
     );
   }, [availableUsers, projectMembers]);
 
+  const taskCounts = useMemo(() => ({
+    total: projectTasks.length,
+    todo: projectTasks.filter(
+      (task) => task.status === "To Do"
+    ).length,
+    inProgress: projectTasks.filter(
+      (task) => task.status === "In Progress"
+    ).length,
+    completed: projectTasks.filter(
+      (task) => task.status === "Completed"
+    ).length,
+  }), [projectTasks]);
+
   const handleMemberFieldChange = (event) => {
     const { name, value } = event.target;
 
@@ -234,12 +247,21 @@ function ProjectDetailsPage({
   }
 
   return (
-    <div className="page-container">
-      <div className="page-heading">
-        <div>
-          <Link to="/projects">← Back to Projects</Link>
+    <div className="page-container project-details-page">
+      <Link to="/projects" className="back-link">
+        ← Back to Projects
+      </Link>
 
-          <h1>{project.projectName}</h1>
+      <section className="project-details-hero">
+        <div className="project-details-title">
+          <span className="dashboard-eyebrow">
+            PROJECT OVERVIEW
+          </span>
+
+          <div className="project-details-heading-row">
+            <h1>{project.projectName}</h1>
+            <StatusBadge status={project.status} />
+          </div>
 
           <p>
             {project.description ||
@@ -247,8 +269,16 @@ function ProjectDetailsPage({
           </p>
         </div>
 
-        <StatusBadge status={project.status} />
-      </div>
+        <div className="project-details-manager">
+          <span>Project Manager</span>
+          <strong>
+            {project.projectManager?.name || "Not specified"}
+          </strong>
+          <small>
+            {project.projectManager?.email || ""}
+          </small>
+        </div>
+      </section>
 
       <div className="project-information-grid">
         <div className="information-card">
@@ -267,9 +297,34 @@ function ProjectDetailsPage({
         </div>
       </div>
 
-      <section className="content-section">
+      <section className="project-task-overview">
+        <div>
+          <span>Total Tasks</span>
+          <strong>{taskCounts.total}</strong>
+        </div>
+
+        <div>
+          <span>To Do</span>
+          <strong>{taskCounts.todo}</strong>
+        </div>
+
+        <div>
+          <span>In Progress</span>
+          <strong>{taskCounts.inProgress}</strong>
+        </div>
+
+        <div>
+          <span>Completed</span>
+          <strong>{taskCounts.completed}</strong>
+        </div>
+      </section>
+
+      <section className="content-section project-details-section">
         <div className="section-heading">
-          <h2>Project Team</h2>
+          <div>
+            <h2>Project Team</h2>
+            <p>{projectMembers.length} assigned members</p>
+          </div>
 
           {canManage && (
             <button
@@ -280,7 +335,7 @@ function ProjectDetailsPage({
                 setShowAddForm(true);
               }}
             >
-              Add Team Member
+              + Add Team Member
             </button>
           )}
         </div>
@@ -327,9 +382,12 @@ function ProjectDetailsPage({
         danger
       />
 
-      <section className="content-section">
+      <section className="content-section project-details-section">
         <div className="section-heading">
-          <h2>Project Tasks</h2>
+          <div>
+            <h2>Project Tasks</h2>
+            <p>Tasks associated with this project.</p>
+          </div>
         </div>
 
         <TaskTable

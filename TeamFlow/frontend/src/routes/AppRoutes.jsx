@@ -1,5 +1,6 @@
 
 import { Navigate, Route, Routes } from "react-router-dom";
+
 import { useAuth } from "../hooks/useAuth";
 import { useTeamFlow } from "../hooks/useTeamFlow";
 
@@ -16,6 +17,7 @@ import TasksPage from "../pages/TasksPage";
 import TeamPage from "../pages/TeamPage";
 import ActivityPage from "../pages/ActivityPage";
 import ProfilePage from "../pages/ProfilePage";
+import SettingsPage from "../pages/SettingsPage";
 import UserManagementPage from "../pages/UserManagementPage";
 import ForgotPasswordPage from "../pages/ForgotPasswordPage";
 import ResetPasswordPage from "../pages/ResetPasswordPage";
@@ -84,6 +86,11 @@ function WorkspaceRoutes() {
     <>
       <MainLayout>
         <Routes>
+          <Route
+            path="/"
+            element={<Navigate to="/dashboard" replace />}
+          />
+
           <Route
             path="/dashboard"
             element={
@@ -165,7 +172,9 @@ function WorkspaceRoutes() {
           <Route
             path="/activity"
             element={
-              <ActivityPage activities={data.activities} />
+              <ActivityPage
+                activities={data.activities}
+              />
             }
           />
 
@@ -174,8 +183,16 @@ function WorkspaceRoutes() {
             element={
               <ProfilePage
                 user={user}
-                onChangePassword={data.changePasswordAction}
                 onUpdateProfile={data.updateMyProfileAction}
+              />
+            }
+          />
+
+          <Route
+            path="/settings"
+            element={
+              <SettingsPage
+                onChangePassword={data.changePasswordAction}
               />
             }
           />
@@ -213,7 +230,10 @@ function WorkspaceRoutes() {
 function AppRoutes() {
   return (
     <Routes>
-      <Route path="/login" element={<LoginRoute />} />
+      <Route
+        path="/login"
+        element={<LoginRoute />}
+      />
 
       <Route
         path="/forgot-password"

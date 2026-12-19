@@ -2,11 +2,7 @@
 import { useEffect, useState } from "react";
 import Field from "../components/common/Field";
 
-function ProfilePage({
-  user,
-  onChangePassword,
-  onUpdateProfile,
-}) {
+function ProfilePage({ user, onUpdateProfile }) {
   const [profile, setProfile] = useState({
     name: user?.name || "",
     email: user?.email || "",
@@ -14,20 +10,9 @@ function ProfilePage({
     designation: user?.designation || "",
   });
 
-  const [passwordForm, setPasswordForm] = useState({
-    currentPassword: "",
-    newPassword: "",
-    confirmPassword: "",
-  });
-
-  const [profileLoading, setProfileLoading] = useState(false);
-  const [passwordLoading, setPasswordLoading] = useState(false);
-
-  const [profileMessage, setProfileMessage] = useState("");
-  const [profileError, setProfileError] = useState("");
-
-  const [passwordMessage, setPasswordMessage] = useState("");
-  const [passwordError, setPasswordError] = useState("");
+  const [loading, setLoading] = useState(false);
+  const [message, setMessage] = useState("");
+  const [error, setError] = useState("");
 
   useEffect(() => {
     setProfile({
@@ -38,7 +23,7 @@ function ProfilePage({
     });
   }, [user]);
 
-  const updateProfileField = (event) => {
+  const handleChange = (event) => {
     const { name, value } = event.target;
 
     setProfile((previous) => ({
@@ -47,32 +32,23 @@ function ProfilePage({
     }));
   };
 
-  const updatePasswordField = (event) => {
-    const { name, value } = event.target;
-
-    setPasswordForm((previous) => ({
-      ...previous,
-      [name]: value,
-    }));
-  };
-
-  const submitProfile = async (event) => {
+  const handleSubmit = async (event) => {
     event.preventDefault();
 
-    setProfileMessage("");
-    setProfileError("");
+    setMessage("");
+    setError("");
 
     if (!onUpdateProfile) {
-      setProfileError("Profile update is currently unavailable.");
+      setError("Profile update is currently unavailable.");
       return;
     }
 
     if (!profile.name.trim() || !profile.email.trim()) {
-      setProfileError("Name and email are required.");
+      setError("Name and email are required.");
       return;
     }
 
-    setProfileLoading(true);
+    setLoading(true);
 
     try {
       await onUpdateProfile({
@@ -82,92 +58,51 @@ function ProfilePage({
         designation: profile.designation.trim(),
       });
 
-      setProfileMessage("Profile updated successfully.");
+      setMessage("Profile updated successfully.");
     } catch (err) {
-      setProfileError(
+      setError(
         err.message || "Unable to update profile."
       );
     } finally {
-      setProfileLoading(false);
-    }
-  };
-
-  const submitPassword = async (event) => {
-    event.preventDefault();
-
-    setPasswordMessage("");
-    setPasswordError("");
-
-    if (!onChangePassword) {
-      setPasswordError("Password change is currently unavailable.");
-      return;
-    }
-
-    if (passwordForm.newPassword.length < 8) {
-      setPasswordError(
-        "New password must contain at least 8 characters."
-      );
-      return;
-    }
-
-    if (
-      passwordForm.newPassword !==
-      passwordForm.confirmPassword
-    ) {
-      setPasswordError(
-        "New password and confirmation do not match."
-      );
-      return;
-    }
-
-    setPasswordLoading(true);
-
-    try {
-      await onChangePassword({
-        currentPassword: passwordForm.currentPassword,
-        newPassword: passwordForm.newPassword,
-      });
-
-      setPasswordMessage("Password changed successfully.");
-
-      setPasswordForm({
-        currentPassword: "",
-        newPassword: "",
-        confirmPassword: "",
-      });
-    } catch (err) {
-      setPasswordError(
-        err.message || "Unable to change password."
-      );
-    } finally {
-      setPasswordLoading(false);
+      setLoading(false);
     }
   };
 
   return (
-    <div className="page-container">
+    <div className="page-container profile-page">
       <div className="page-heading">
         <div>
-          <h1>Profile</h1>
+          <h1>My Profile</h1>
           <p>
-            Manage your account information and password.
+            View and update your personal account information.
           </p>
         </div>
       </div>
 
       <section className="content-section profile-card">
-        <h2>Edit Profile</h2>
+        <div className="profile-header">
+          <div className="profile-avatar-large">
+            {(user?.name || "U")
+              .charAt(0)
+              .toUpperCase()}
+          </div>
+
+          <div>
+            <h2>{user?.name || "User"}</h2>
+            <p>{user?.role || "TeamFlow User"}</p>
+          </div>
+        </div>
 
         <form
           className="form-stack"
-          onSubmit={submitProfile}
+          onSubmit={handleSubmit}
         >
           <div className="form-grid">
             <Field
               label="Full Name"
               name="name"
               value={profile.name}
-              onChange={updateProfileField}
+              onChange={handleChange}
               required
             />
 
@@ -176,7 +111,7 @@ function ProfilePage({
               name="email"
               type="email"
               value={profile.email}
-              onChange={updateProfileField}
+              onChange={handleChange}
               required
             />
 
@@ -185,14 +120,14 @@ function ProfilePage({
               name="phone"
               type="tel"
               value={profile.phone}
-              onChange={updateProfileField}
+              onChange={handleChange}
             />
 
             <Field
               label="Designation"
               name="designation"
               value={profile.designation}
-              onChange={updateProfileField}
+              onChange={handleChange}
             />
           </div>
 
@@ -203,15 +138,15 @@ function ProfilePage({
             </div>
           </div>
 
-          {profileError && (
+          {error && (
             <p className="form-error" role="alert">
-              {profileError}
+              {error}
             </p>
           )}
 
-          {profileMessage && (
+          {message && (
             <p className="form-success" role="status">
-              {profileMessage}
+              {message}
             </p>
           )}
 
@@ -219,69 +154,9 @@ function ProfilePage({
             <button
               type="submit"
               className="btn btn-primary"
-              disabled={profileLoading}
+              disabled={loading}
             >
-              {profileLoading ? "Saving..." : "Save Profile"}
-            </button>
-          </div>
-        </form>
-      </section>
-
-      <section className="content-section profile-card">
-        <h2>Change Password</h2>
-
-        <form
-          className="form-stack"
-          onSubmit={submitPassword}
-        >
-          <Field
-            label="Current Password"
-            name="currentPassword"
-            type="password"
-            value={passwordForm.currentPassword}
-            onChange={updatePasswordField}
-            required
-          />
-
-          <Field
-            label="New Password"
-            name="newPassword"
-            type="password"
-            value={passwordForm.newPassword}
-            onChange={updatePasswordField}
-            required
-          />
-
-          <Field
-            label="Confirm New Password"
-            name="confirmPassword"
-            type="password"
-            value={passwordForm.confirmPassword}
-            onChange={updatePasswordField}
-            required
-          />
-
-          {passwordError && (
-            <p className="form-error" role="alert">
-              {passwordError}
-            </p>
-          )}
-
-          {passwordMessage && (
-            <p className="form-success" role="status">
-              {passwordMessage}
-            </p>
-          )}
-
-          <div className="form-actions">
-            <button
-              type="submit"
-              className="btn btn-primary"
-              disabled={passwordLoading}
-            >
-              {passwordLoading
-                ? "Updating..."
-                : "Change Password"}
+              {loading ? "Saving..." : "Save Profile"}
             </button>
           </div>
         </form>

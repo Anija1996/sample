@@ -1,11 +1,19 @@
 
-import { useState } from "react";
-import TaskTable from "../components/tasks/TaskTable";
+import { useMemo, useState } from "react";
+
 import TaskForm from "../components/tasks/TaskForm";
 import TaskComments from "../components/tasks/TaskComments";
 import Modal from "../components/common/Modal";
+import ConfirmDialog from "../components/common/ConfirmDialog";
 import SearchBar from "../components/common/SearchBar";
 import EmptyState from "../components/common/EmptyState";
+
+import {
+  TASK_STATUSES,
+  TASK_PRIORITIES,
+} from "../constants";
+
+import { formatDate } from "../utils/dateUtils";
 import { getId } from "../utils/helpers";
 
 const emptyForm = {
@@ -29,6 +37,144 @@ function getDateValue(value) {
     : date.toISOString().slice(0, 10);
 }
 
+function isOverdue(task) {
+  const deadline =
+    task.currentDeadline || task.originalDeadline;
+
+  if (!deadline || task.status === "Completed") {
+    return false;
+  }
+
+  const deadlineDate = new Date(deadline);
+  deadlineDate.setHours(0, 0, 0, 0);
+
+  const today = new Date();
+  today.setHours(0, 0, 0, 0);
+
+  return deadlineDate < today;
+}
+
+function KanbanTaskCard({
+  task,
+  canManage,
+  canUpdateStatus,
+  onEdit,
+  onDelete,
+  onStatusChange,
+  onComments,
+}) {
+  const projectName =
+    task.projectId?.projectName || "Unknown project";
+
+  const assignedName =
+    task.assignedTo?.name || "Unassigned";
+
+  const overdue = isOverdue(task);
+
+  return (
+    <article className="kanban-task-card">
+      <div className="kanban-task-top">
+        <span
+          className={`task-priority priority-${(
+            task.priority || "Medium"
+          ).toLowerCase()}`}
+        >
+          {task.priority || "Medium"} Priority
+        </span>
+
+        {overdue && (
+          <span className="task-overdue-label">
+            Overdue
+          </span>
+        )}
+      </div>
+
+      <h3>{task.title}</h3>
+
+      <p className="kanban-task-description">
+        {task.description || "No description provided."}
+      </p>
+
+      <div className="kanban-task-details">
+        <div>
+          <span>Project</span>
+          <strong>{projectName}</strong>
+        </div>
+
+        <div>
+          <span>Assigned To</span>
+          <strong>{assignedName}</strong>
+        </div>
+
+        <div>
+          <span>Deadline</span>
+          <strong className={overdue ? "overdue-text" : ""}>
+            {formatDate(
+              task.currentDeadline || task.originalDeadline
+            )}
+          </strong>
+        </div>
+      </div>
+
+      {canUpdateStatus && (
+        <div className="kanban-status-control">
+          <label htmlFor={`task-status-${getId(task)}`}>
+            Update Status
+          </label>
+
+          <select
+            id={`task-status-${getId(task)}`}
+            className="form-select"
+            value={task.status || "To Do"}
+            onChange={(event) =>
+              onStatusChange(
+                getId(task),
+                event.target.value
+              )
+            }
+          >
+            {TASK_STATUSES.map((status) => (
+              <option key={status} value={status}>
+                {status}
+              </option>
+            ))}
+          </select>
+        </div>
+      )}
+
+      <div className="kanban-task-actions">
+        <button
+          type="button"
+          className="btn btn-secondary btn-small"
+          onClick={() => onComments(task)}
+        >
+          View Comments
+        </button>
+
+        {canManage && (
+          <>
+            <button
+              type="button"
+              className="btn btn-secondary btn-small"
+              onClick={() => onEdit(task)}
+            >
+              Edit
+            </button>
+
+            <button
+              type="button"
+              className="btn btn-danger btn-small"
+              onClick={() => onDelete(task)}
+            >
+              Deactivate
+            </button>
+          </>
+        )}
+      </div>
+    </article>
+  );
+}
+
 function TasksPage({
   tasks = [],
   projects = [],
@@ -47,32 +193,70 @@ function TasksPage({
   onDeleteComment,
 }) {
   const [search, setSearch] = useState("");
+  const [priorityFilter, setPriorityFilter] = useState("All");
+  const [projectFilter, setProjectFilter] = useState("All");
+
   const [showForm, setShowForm] = useState(false);
   const [editingTask, setEditingTask] = useState(null);
   const [form, setForm] = useState(emptyForm);
+
   const [selectedTask, setSelectedTask] = useState(null);
+  const [taskToDelete, setTaskToDelete] = useState(null);
+
   const [saving, setSaving] = useState(false);
+  const [deleting, setDeleting] = useState(false);
   const [error, setError] = useState("");
 
-  const filteredTasks = tasks.filter((task) => {
+  const filteredTasks = useMemo(() => {
     const query = search.trim().toLowerCase();
 
-    if (!query) return true;
+    return tasks.filter((task) => {
+      const projectName =
+        task.projectId?.projectName || "";
 
-    const projectName = task.projectId?.projectName || "";
-    const assignedName = task.assignedTo?.name || "";
+      const assignedName =
+        task.assignedTo?.name || "";
 
-    return [
-      task.title,
-      task.description,
-      projectName,
-      assignedName,
-      task.status,
-      task.priority,
-    ].some((value) =>
-      String(value || "").toLowerCase().includes(query)
-    );
-  });
+      const matchesSearch =
+        !query ||
+        [
+          task.title,
+          task.description,
+          projectName,
+          assignedName,
+          task.status,
+          task.priority,
+        ].some((value) =>
+          String(value || "")
+            .toLowerCase()
+            .includes(query)
+        );
+
+      const matchesPriority =
+        priorityFilter === "All" ||
+        task.priority === priorityFilter;
+
+      const matchesProject =
+        projectFilter === "All" ||
+        getId(task.projectId) === projectFilter;
+
+      return (
+        matchesSearch &&
+        matchesPriority &&
+        matchesProject
+      );
+    });
+  }, [tasks, search, priorityFilter, projectFilter]);
+
+  const groupedTasks = useMemo(() => {
+    return TASK_STATUSES.reduce((groups, status) => {
+      groups[status] = filteredTasks.filter(
+        (task) => task.status === status
+      );
+
+      return groups;
+    }, {});
+  }, [filteredTasks]);
 
   const handleFormChange = (event) => {
     const { name, value } = event.target;
@@ -80,7 +264,9 @@ function TasksPage({
     setForm((previousForm) => ({
       ...previousForm,
       [name]: value,
-      ...(name === "projectId" ? { assignedTo: "" } : {}),
+      ...(name === "projectId"
+        ? { assignedTo: "" }
+        : {}),
     }));
   };
 
@@ -105,12 +291,25 @@ function TasksPage({
       assignedTo: getId(task.assignedTo),
       priority: task.priority || "Medium",
       status: task.status || "To Do",
-      originalDeadline: getDateValue(task.originalDeadline),
-      currentDeadline: getDateValue(task.currentDeadline),
+      originalDeadline: getDateValue(
+        task.originalDeadline
+      ),
+      currentDeadline: getDateValue(
+        task.currentDeadline
+      ),
     });
 
     setError("");
     setShowForm(true);
+  };
+
+  const closeForm = () => {
+    if (saving) return;
+
+    setShowForm(false);
+    setEditingTask(null);
+    setForm(emptyForm);
+    setError("");
   };
 
   const submitForm = async (event) => {
@@ -122,9 +321,7 @@ function TasksPage({
     setSaving(true);
 
     try {
-      const payload = {
-        ...form,
-      };
+      const payload = { ...form };
 
       if (editingTask) {
         delete payload.originalDeadline;
@@ -133,7 +330,10 @@ function TasksPage({
           delete payload.assignedTo;
         }
 
-        await onEdit(getId(editingTask), payload);
+        await onEdit(
+          getId(editingTask),
+          payload
+        );
       } else {
         await onCreate({
           ...payload,
@@ -145,7 +345,9 @@ function TasksPage({
       setEditingTask(null);
       setForm(emptyForm);
     } catch (err) {
-      setError(err.message || "Unable to save task.");
+      setError(
+        err.message || "Unable to save task."
+      );
     } finally {
       setSaving(false);
     }
@@ -158,7 +360,9 @@ function TasksPage({
     try {
       await onLoadComments?.(getId(task));
     } catch (err) {
-      setError(err.message || "Unable to load comments.");
+      setError(
+        err.message || "Unable to load comments."
+      );
     }
   };
 
@@ -170,16 +374,54 @@ function TasksPage({
     try {
       await onStatusChange?.(taskId, status);
     } catch (err) {
-      setError(err.message || "Unable to update task status.");
+      setError(
+        err.message || "Unable to update task status."
+      );
+    }
+  };
+
+  const requestDelete = (task) => {
+    if (!canManage) return;
+
+    setError("");
+    setTaskToDelete(task);
+  };
+
+  const closeDeleteDialog = () => {
+    if (deleting) return;
+
+    setTaskToDelete(null);
+    setError("");
+  };
+
+  const confirmDelete = async () => {
+    if (!taskToDelete || !canManage || deleting) {
+      return;
+    }
+
+    setDeleting(true);
+    setError("");
+
+    try {
+      await onDelete?.(getId(taskToDelete));
+      setTaskToDelete(null);
+    } catch (err) {
+      setError(
+        err.message || "Unable to deactivate task."
+      );
+    } finally {
+      setDeleting(false);
     }
   };
 
   return (
-    <div className="page-container">
+    <div className="page-container tasks-page">
       <div className="page-heading">
         <div>
           <h1>Tasks</h1>
-          <p>Manage and track project tasks.</p>
+          <p>
+            Organize work and track task progress across projects.
+          </p>
         </div>
 
         {canManage && (
@@ -188,57 +430,147 @@ function TasksPage({
             className="btn btn-primary"
             onClick={openCreate}
           >
-            Create Task
+            + Create Task
           </button>
         )}
       </div>
 
-      <SearchBar
-        value={search}
-        onChange={setSearch}
-        placeholder="Search tasks..."
-      />
+      <div className="kanban-filters">
+        <div className="kanban-search">
+          <SearchBar
+            value={search}
+            onChange={setSearch}
+            placeholder="Search tasks..."
+          />
+        </div>
 
-      {error && <p className="form-error">{error}</p>}
+        <div className="kanban-filter-field">
+          <label htmlFor="task-priority-filter">
+            Priority
+          </label>
+
+          <select
+            id="task-priority-filter"
+            className="form-select"
+            value={priorityFilter}
+            onChange={(event) =>
+              setPriorityFilter(event.target.value)
+            }
+          >
+            <option value="All">All Priorities</option>
+
+            {TASK_PRIORITIES.map((priority) => (
+              <option key={priority} value={priority}>
+                {priority}
+              </option>
+            ))}
+          </select>
+        </div>
+
+        <div className="kanban-filter-field">
+          <label htmlFor="task-project-filter">
+            Project
+          </label>
+
+          <select
+            id="task-project-filter"
+            className="form-select"
+            value={projectFilter}
+            onChange={(event) =>
+              setProjectFilter(event.target.value)
+            }
+          >
+            <option value="All">All Projects</option>
+
+            {projects.map((project) => (
+              <option
+                key={getId(project)}
+                value={getId(project)}
+              >
+                {project.projectName}
+              </option>
+            ))}
+          </select>
+        </div>
+      </div>
+
+      {error && (
+        <p className="form-error" role="alert">
+          {error}
+        </p>
+      )}
 
       {filteredTasks.length === 0 ? (
         <EmptyState
           title="No tasks found"
-          message="There are no tasks matching your search."
+          message="There are no tasks matching your filters."
           action={canManage ? openCreate : undefined}
           actionLabel={canManage ? "Create Task" : undefined}
         />
       ) : (
-        <TaskTable
-          tasks={filteredTasks}
-          onEdit={canManage ? openEdit : undefined}
-          onDelete={canManage ? onDelete : undefined}
-          onStatusChange={
-            canUpdateStatus ? handleStatusChange : undefined
-          }
-          onComments={openComments}
-          canManage={canManage}
-          canUpdateStatus={canUpdateStatus}
-        />
+        <div className="kanban-board">
+          {TASK_STATUSES.map((status) => (
+            <section
+              className="kanban-column"
+              key={status}
+            >
+              <div className="kanban-column-header">
+                <div>
+                  <span className="kanban-column-dot" />
+                  <h2>{status}</h2>
+                </div>
+
+                <span className="kanban-task-count">
+                  {groupedTasks[status]?.length || 0}
+                </span>
+              </div>
+
+              <div className="kanban-column-content">
+                {groupedTasks[status]?.length === 0 ? (
+                  <div className="kanban-empty">
+                    No tasks here
+                  </div>
+                ) : (
+                  groupedTasks[status].map((task) => (
+                    <KanbanTaskCard
+                      key={getId(task)}
+                      task={task}
+                      canManage={canManage}
+                      canUpdateStatus={canUpdateStatus}
+                      onEdit={openEdit}
+                      onDelete={requestDelete}
+                      onStatusChange={handleStatusChange}
+                      onComments={openComments}
+                    />
+                  ))
+                )}
+              </div>
+            </section>
+          ))}
+        </div>
       )}
 
       <Modal
         isOpen={showForm}
         title={editingTask ? "Edit Task" : "Create Task"}
-        onClose={() => !saving && setShowForm(false)}
+        onClose={closeForm}
       >
         <TaskForm
           form={form}
           onChange={handleFormChange}
           onSubmit={submitForm}
-          onCancel={() => setShowForm(false)}
+          onCancel={closeForm}
           loading={saving}
           projects={projects}
           members={members}
           isEditing={Boolean(editingTask)}
         />
 
-        {error && <p className="form-error">{error}</p>}
+        {error && (
+          <p className="form-error" role="alert">
+            {error}
+          </p>
+        )}
       </Modal>
 
       <Modal
@@ -259,6 +591,23 @@ function TasksPage({
           />
         )}
       </Modal>
+
+      <ConfirmDialog
+        isOpen={Boolean(taskToDelete)}
+        onClose={closeDeleteDialog}
+        onConfirm={confirmDelete}
+        title="Deactivate Task"
+        message={`Are you sure you want to deactivate "${taskToDelete?.title || "this task"}"?`}
+        confirmText="Deactivate Task"
+        isLoading={deleting}
+        danger
+      >
+        {error && (
+          <p className="form-error" role="alert">
+            {error}
+          </p>
+        )}
+      </ConfirmDialog>
     </div>
   );
 }

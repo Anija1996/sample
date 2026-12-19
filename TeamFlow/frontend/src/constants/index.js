@@ -1,4 +1,3 @@
-
 export const APP_NAME = "TeamFlow";
 
 export const USER_ROLES = {
@@ -29,25 +28,22 @@ export const SESSION_KEY = "teamflow-session";
 
 export const NAVIGATION = {
   Admin: [
-    { label: "Dashboard", path: "/dashboard", icon: "dashboard" },
-    { label: "User Management", path: "/users", icon: "users" },
-    { label: "Projects", path: "/projects", icon: "folder" },
-    { label: "Profile / Settings", path: "/profile", icon: "settings" },
+    { label: "Dashboard", path: "/dashboard", icon: "▦" },
+    { label: "User Management", path: "/users", icon: "♙" },
+    { label: "Projects", path: "/projects", icon: "▣" },
   ],
 
   "Project Manager": [
-    { label: "Dashboard", path: "/dashboard", icon: "dashboard" },
-    { label: "Projects", path: "/projects", icon: "folder" },
-    { label: "Tasks", path: "/tasks", icon: "tasks" },
-    { label: "Team", path: "/team", icon: "users" },
-    { label: "Activity", path: "/activity", icon: "activity" },
-    { label: "Profile / Settings", path: "/profile", icon: "settings" },
+    { label: "Dashboard", path: "/dashboard", icon: "▦" },
+    { label: "Projects", path: "/projects", icon: "▣" },
+    { label: "Tasks", path: "/tasks", icon: "✓" },
+    { label: "Team", path: "/team", icon: "♧" },
+    { label: "Activity", path: "/activity", icon: "◷" },
   ],
 
   "Team Member": [
-    { label: "Dashboard", path: "/dashboard", icon: "dashboard" },
-    { label: "Projects", path: "/projects", icon: "folder" },
-    { label: "Tasks", path: "/tasks", icon: "tasks" },
-    { label: "Profile / Settings", path: "/profile", icon: "settings" },
+    { label: "Dashboard", path: "/dashboard", icon: "▦" },
+    { label: "Projects", path: "/projects", icon: "▣" },
+    { label: "Tasks", path: "/tasks", icon: "✓" },
   ],
 };

@@ -1,4 +1,3 @@
-
 import { useState } from "react";
 import Sidebar from "./Sidebar";
 import Topbar from "./Topbar";
@@ -25,7 +24,9 @@ function MainLayout({ children }) {
       )}
 
       <div className="main-layout">
-        <Topbar onMenuClick={() => setSidebarOpen(true)} />
+        <Topbar
+          onMenuClick={() => setSidebarOpen(true)}
+        />
 
         <main className="main-content">
           {children}
