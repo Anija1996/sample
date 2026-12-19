@@ -1,4 +1,3 @@
-
 import Modal from "./Modal";
 
 function ConfirmDialog({

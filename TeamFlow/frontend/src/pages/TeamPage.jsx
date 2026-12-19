@@ -104,6 +104,57 @@ function TeamPage({
 
   return (
     <div className="page-container team-page">
+      <style>{`
+        @media (max-width: 600px) {
+          .team-page .team-grid {
+            grid-template-columns: 1fr;
+            gap: 11px;
+          }
+
+          .team-page .member-card {
+            display: grid;
+            grid-template-columns: 46px minmax(0, 1fr);
+            align-items: center;
+            gap: 12px;
+            padding: 15px;
+          }
+
+          .team-page .member-avatar {
+            grid-column: 1;
+            grid-row: 1;
+            width: 46px;
+            height: 46px;
+          }
+
+          .team-page .member-info {
+            grid-column: 2;
+            grid-row: 1;
+            gap: 5px;
+          }
+
+          .team-page .member-info h3 {
+            font-size: 13px;
+            overflow-wrap: anywhere;
+          }
+
+          .team-page .member-info p {
+            overflow-wrap: anywhere;
+            line-height: 1.5;
+          }
+
+          .team-page .member-info span {
+            line-height: 1.5;
+            overflow-wrap: anywhere;
+          }
+
+          .team-page .member-card > button {
+            grid-column: 1 / -1;
+            width: 100%;
+            margin-top: 2px;
+          }
+        }
+      `}</style>
+
       <div className="page-heading">
         <div>
           <span className="dashboard-eyebrow">

@@ -3,7 +3,6 @@ import { useMemo, useState } from "react";
 
 import SearchBar from "../components/common/SearchBar";
 import EmptyState from "../components/common/EmptyState";
-
 import { formatDateTime } from "../utils/dateUtils";
 
 function getInitial(name) {
@@ -15,7 +14,6 @@ function ActivityPage({ activities = [] }) {
 
   const filteredActivities = useMemo(() => {
     const query = search.trim().toLowerCase();
-
     if (!query) return activities;
 
     return activities.filter((activity) => {
@@ -23,11 +21,7 @@ function ActivityPage({ activities = [] }) {
       const performer = activity.performedBy?.name || "";
       const project = activity.projectId?.projectName || "";
 
-      return [
-        description,
-        performer,
-        project,
-      ].some((value) =>
+      return [description, performer, project].some((value) =>
         String(value).toLowerCase().includes(query)
       );
     });
@@ -35,14 +29,71 @@ function ActivityPage({ activities = [] }) {
 
   return (
     <div className="page-container activity-page">
+      <style>{`
+        @media (max-width: 600px) {
+          .activity-page {
+            min-width: 0;
+          }
+
+          .activity-page .page-heading h1 {
+            font-size: 27px;
+          }
+
+          .activity-page .activity-summary {
+            display: grid;
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+            gap: 10px;
+          }
+
+          .activity-page .activity-summary > div {
+            min-width: 0;
+            padding: 14px;
+          }
+
+          .activity-page .activity-summary strong {
+            font-size: 22px;
+          }
+
+          .activity-page .activity-search {
+            width: 100%;
+          }
+
+          .activity-page .activity-timeline-item {
+            gap: 10px;
+            padding: 14px 0;
+          }
+
+          .activity-page .activity-timeline-avatar {
+            flex-shrink: 0;
+          }
+
+          .activity-page .activity-timeline-content {
+            min-width: 0;
+          }
+
+          .activity-page .activity-timeline-content p {
+            overflow-wrap: anywhere;
+            line-height: 1.5;
+          }
+
+          .activity-page .activity-meta {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 6px 10px;
+          }
+        }
+
+        @media (max-width: 360px) {
+          .activity-page .activity-summary {
+            grid-template-columns: 1fr;
+          }
+        }
+      `}</style>
+
       <div className="page-heading">
         <div>
-          <span className="dashboard-eyebrow">
-            WORKSPACE HISTORY
-          </span>
-
+          <span className="dashboard-eyebrow">WORKSPACE HISTORY</span>
           <h1>Activity</h1>
-
           <p>
             Review actions and updates recorded across your projects.
           </p>
@@ -54,7 +105,6 @@ function ActivityPage({ activities = [] }) {
           <span>Total Activities</span>
           <strong>{activities.length}</strong>
         </div>
-
         <div>
           <span>Matching Activities</span>
           <strong>{filteredActivities.length}</strong>
@@ -83,11 +133,8 @@ function ActivityPage({ activities = [] }) {
 
           <div className="activity-timeline-list">
             {filteredActivities.map((activity) => {
-              const performer =
-                activity.performedBy?.name || "User";
-
-              const project =
-                activity.projectId?.projectName || "Project";
+              const performer = activity.performedBy?.name || "User";
+              const project = activity.projectId?.projectName || "Project";
 
               return (
                 <article
@@ -100,13 +147,10 @@ function ActivityPage({ activities = [] }) {
 
                   <div className="activity-timeline-content">
                     <p>{activity.description}</p>
-
                     <div className="activity-meta">
                       <span>{performer}</span>
                       <span>{project}</span>
-                      <span>
-                        {formatDateTime(activity.createdAt)}
-                      </span>
+                      <span>{formatDateTime(activity.createdAt)}</span>
                     </div>
                   </div>
 

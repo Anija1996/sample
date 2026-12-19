@@ -183,8 +183,125 @@ function UserManagementPage({
     setError("");
   };
 
+  const renderUserAvatar = (item) => (
+    <div className="user-table-avatar">
+      {item.profileImage ? (
+        <img src={item.profileImage} alt={item.name} />
+      ) : (
+        getInitial(item.name)
+      )}
+    </div>
+  );
+
+  const renderUserStatus = (item) => (
+    <span
+      className={`user-account-status ${
+        item.isActive ? "active" : "inactive"
+      }`}
+    >
+      <span />
+      {item.isActive ? "Active" : "Inactive"}
+    </span>
+  );
+
+  const renderUserAction = (item) =>
+    item.isActive ? (
+      <button
+        type="button"
+        className="btn btn-small btn-danger"
+        onClick={() => openDeactivate(item)}
+      >
+        Deactivate
+      </button>
+    ) : (
+      <span className="muted-text">Deactivated</span>
+    );
+
   return (
     <div className="page-container user-management-page">
+      <style>{`
+        .user-mobile-list {
+          display: none;
+        }
+
+        @media (max-width: 700px) {
+          .user-management-page .user-desktop-table {
+            display: none;
+          }
+
+          .user-management-page .user-mobile-list {
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+          }
+
+          .user-mobile-card {
+            padding: 15px;
+            background: #fffefa;
+            border: 1px solid #e9e4d9;
+            border-radius: 13px;
+          }
+
+          .user-mobile-card-top {
+            display: flex;
+            align-items: center;
+            gap: 11px;
+            min-width: 0;
+            padding-bottom: 13px;
+            border-bottom: 1px solid #f0ece4;
+          }
+
+          .user-mobile-card-person {
+            flex: 1;
+            min-width: 0;
+          }
+
+          .user-mobile-card-person strong {
+            display: block;
+            color: #39352e;
+            font-size: 12px;
+            overflow-wrap: anywhere;
+          }
+
+          .user-mobile-card-person span {
+            display: block;
+            margin-top: 4px;
+            color: #898276;
+            font-size: 10px;
+            overflow-wrap: anywhere;
+          }
+
+          .user-mobile-card-details {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 13px;
+            padding: 13px 0;
+          }
+
+          .user-mobile-card-details small {
+            display: block;
+            margin-bottom: 5px;
+            color: #99948a;
+            font-size: 9px;
+          }
+
+          .user-mobile-card-details strong {
+            color: #514c42;
+            font-size: 10px;
+            overflow-wrap: anywhere;
+          }
+
+          .user-mobile-card-bottom {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 10px;
+            padding-top: 11px;
+            border-top: 1px solid #f0ece4;
+          }
+        }
+      `}</style>
+
       <div className="page-heading">
         <div>
           <span className="dashboard-eyebrow">
@@ -253,80 +370,87 @@ function UserManagementPage({
             actionLabel="Create User"
           />
         ) : (
-          <div className="table-wrapper">
-            <table className="data-table user-data-table">
-              <thead>
-                <tr>
-                  <th>User</th>
-                  <th>Role</th>
-                  <th>Designation</th>
-                  <th>Status</th>
-                  <th>Actions</th>
-                </tr>
-              </thead>
-
-              <tbody>
-                {filteredUsers.map((item) => (
-                  <tr key={item._id}>
-                    <td>
-                      <div className="user-table-person">
-                        <div className="user-table-avatar">
-                          {item.profileImage ? (
-                            <img
-                              src={item.profileImage}
-                              alt={item.name}
-                            />
-                          ) : (
-                            getInitial(item.name)
-                          )}
-                        </div>
-
-                        <div>
-                          <strong>{item.name}</strong>
-                          <span>{item.email}</span>
-                        </div>
-                      </div>
-                    </td>
-
-                    <td>
-                      <span className="user-role-label">
-                        {item.role}
-                      </span>
-                    </td>
-
-                    <td>{item.designation || "—"}</td>
-
-                    <td>
-                      <span
-                        className={`user-account-status ${
-                          item.isActive ? "active" : "inactive"
-                        }`}
-                      >
-                        <span />
-                        {item.isActive ? "Active" : "Inactive"}
-                      </span>
-                    </td>
-
-                    <td>
-                      {item.isActive ? (
-                        <button
-                          type="button"
-                          className="btn btn-small btn-danger"
-                          onClick={() => openDeactivate(item)}
-                        >
-                          Deactivate
-                        </button>
-                      ) : (
-                        <span className="muted-text">
-                          Deactivated
-                        </span>
-                      )}
-                    </td>
+          <>
+            <div className="table-wrapper user-desktop-table">
+              <table className="data-table user-data-table">
+                <thead>
+                  <tr>
+                    <th>User</th>
+                    <th>Role</th>
+                    <th>Designation</th>
+                    <th>Status</th>
+                    <th>Actions</th>
                   </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
+                </thead>
+
+                <tbody>
+                  {filteredUsers.map((item) => (
+                    <tr key={item._id}>
+                      <td>
+                        <div className="user-table-person">
+                          {renderUserAvatar(item)}
+
+                          <div>
+                            <strong>{item.name}</strong>
+                            <span>{item.email}</span>
+                          </div>
+                        </div>
+                      </td>
+
+                      <td>
+                        <span className="user-role-label">
+                          {item.role}
+                        </span>
+                      </td>
+
+                      <td>{item.designation || "—"}</td>
+
+                      <td>{renderUserStatus(item)}</td>
+
+                      <td>{renderUserAction(item)}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+
+            <div className="user-mobile-list">
+              {filteredUsers.map((item) => (
+                <article className="user-mobile-card" key={item._id}>
+                  <div className="user-mobile-card-top">
+                    {renderUserAvatar(item)}
+
+                    <div className="user-mobile-card-person">
+                      <strong>{item.name}</strong>
+                      <span>{item.email}</span>
+                    </div>
+
+                    {renderUserStatus(item)}
+                  </div>
+
+                  <div className="user-mobile-card-details">
+                    <div>
+                      <small>ROLE</small>
+                      <strong>{item.role}</strong>
+                    </div>
+
+                    <div>
+                      <small>DESIGNATION</small>
+                      <strong>{item.designation || "—"}</strong>
+                    </div>
+                  </div>
+
+                  <div className="user-mobile-card-bottom">
+                    <span className="user-role-label">
+                      {item.role}
+                    </span>
+
+                    {renderUserAction(item)}
+                  </div>
+                </article>
+              ))}
+            </div>
+          </>
         )}
       </section>
 

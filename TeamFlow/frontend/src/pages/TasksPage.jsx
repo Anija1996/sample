@@ -8,11 +8,7 @@ import ConfirmDialog from "../components/common/ConfirmDialog";
 import SearchBar from "../components/common/SearchBar";
 import EmptyState from "../components/common/EmptyState";
 
-import {
-  TASK_STATUSES,
-  TASK_PRIORITIES,
-} from "../constants";
-
+import { TASK_STATUSES, TASK_PRIORITIES } from "../constants";
 import { formatDate } from "../utils/dateUtils";
 import { getId } from "../utils/helpers";
 
@@ -29,21 +25,15 @@ const emptyForm = {
 
 function getDateValue(value) {
   if (!value) return "";
-
   const date = new Date(value);
-
   return Number.isNaN(date.getTime())
     ? ""
     : date.toISOString().slice(0, 10);
 }
 
 function isOverdue(task) {
-  const deadline =
-    task.currentDeadline || task.originalDeadline;
-
-  if (!deadline || task.status === "Completed") {
-    return false;
-  }
+  const deadline = task.currentDeadline || task.originalDeadline;
+  if (!deadline || task.status === "Completed") return false;
 
   const deadlineDate = new Date(deadline);
   deadlineDate.setHours(0, 0, 0, 0);
@@ -63,30 +53,20 @@ function KanbanTaskCard({
   onStatusChange,
   onComments,
 }) {
-  const projectName =
-    task.projectId?.projectName || "Unknown project";
-
-  const assignedName =
-    task.assignedTo?.name || "Unassigned";
-
+  const projectName = task.projectId?.projectName || "Unknown project";
+  const assignedName = task.assignedTo?.name || "Unassigned";
   const overdue = isOverdue(task);
 
   return (
     <article className="kanban-task-card">
       <div className="kanban-task-top">
-        <span
-          className={`task-priority priority-${(
-            task.priority || "Medium"
-          ).toLowerCase()}`}
-        >
+        <span className={`task-priority priority-${(
+          task.priority || "Medium"
+        ).toLowerCase()}`}>
           {task.priority || "Medium"} Priority
         </span>
 
-        {overdue && (
-          <span className="task-overdue-label">
-            Overdue
-          </span>
-        )}
+        {overdue && <span className="task-overdue-label">Overdue</span>}
       </div>
 
       <h3>{task.title}</h3>
@@ -100,18 +80,14 @@ function KanbanTaskCard({
           <span>Project</span>
           <strong>{projectName}</strong>
         </div>
-
         <div>
           <span>Assigned To</span>
           <strong>{assignedName}</strong>
         </div>
-
         <div>
           <span>Deadline</span>
           <strong className={overdue ? "overdue-text" : ""}>
-            {formatDate(
-              task.currentDeadline || task.originalDeadline
-            )}
+            {formatDate(task.currentDeadline || task.originalDeadline)}
           </strong>
         </div>
       </div>
@@ -121,22 +97,16 @@ function KanbanTaskCard({
           <label htmlFor={`task-status-${getId(task)}`}>
             Update Status
           </label>
-
           <select
             id={`task-status-${getId(task)}`}
             className="form-select"
             value={task.status || "To Do"}
             onChange={(event) =>
-              onStatusChange(
-                getId(task),
-                event.target.value
-              )
+              onStatusChange(getId(task), event.target.value)
             }
           >
             {TASK_STATUSES.map((status) => (
-              <option key={status} value={status}>
-                {status}
-              </option>
+              <option key={status} value={status}>{status}</option>
             ))}
           </select>
         </div>
@@ -160,7 +130,6 @@ function KanbanTaskCard({
             >
               Edit
             </button>
-
             <button
               type="button"
               className="btn btn-danger btn-small"
@@ -211,11 +180,8 @@ function TasksPage({
     const query = search.trim().toLowerCase();
 
     return tasks.filter((task) => {
-      const projectName =
-        task.projectId?.projectName || "";
-
-      const assignedName =
-        task.assignedTo?.name || "";
+      const projectName = task.projectId?.projectName || "";
+      const assignedName = task.assignedTo?.name || "";
 
       const matchesSearch =
         !query ||
@@ -227,36 +193,30 @@ function TasksPage({
           task.status,
           task.priority,
         ].some((value) =>
-          String(value || "")
-            .toLowerCase()
-            .includes(query)
+          String(value || "").toLowerCase().includes(query)
         );
 
       const matchesPriority =
-        priorityFilter === "All" ||
-        task.priority === priorityFilter;
+        priorityFilter === "All" || task.priority === priorityFilter;
 
       const matchesProject =
         projectFilter === "All" ||
         getId(task.projectId) === projectFilter;
 
-      return (
-        matchesSearch &&
-        matchesPriority &&
-        matchesProject
-      );
+      return matchesSearch && matchesPriority && matchesProject;
     });
   }, [tasks, search, priorityFilter, projectFilter]);
 
-  const groupedTasks = useMemo(() => {
-    return TASK_STATUSES.reduce((groups, status) => {
-      groups[status] = filteredTasks.filter(
-        (task) => task.status === status
-      );
-
-      return groups;
-    }, {});
-  }, [filteredTasks]);
+  const groupedTasks = useMemo(
+    () =>
+      TASK_STATUSES.reduce((groups, status) => {
+        groups[status] = filteredTasks.filter(
+          (task) => task.status === status
+        );
+        return groups;
+      }, {}),
+    [filteredTasks]
+  );
 
   const handleFormChange = (event) => {
     const { name, value } = event.target;
@@ -264,15 +224,12 @@ function TasksPage({
     setForm((previousForm) => ({
       ...previousForm,
       [name]: value,
-      ...(name === "projectId"
-        ? { assignedTo: "" }
-        : {}),
+      ...(name === "projectId" ? { assignedTo: "" } : {}),
     }));
   };
 
   const openCreate = () => {
     if (!canManage) return;
-
     setEditingTask(null);
     setForm(emptyForm);
     setError("");
@@ -283,7 +240,6 @@ function TasksPage({
     if (!canManage) return;
 
     setEditingTask(task);
-
     setForm({
       projectId: getId(task.projectId),
       title: task.title || "",
@@ -291,21 +247,15 @@ function TasksPage({
       assignedTo: getId(task.assignedTo),
       priority: task.priority || "Medium",
       status: task.status || "To Do",
-      originalDeadline: getDateValue(
-        task.originalDeadline
-      ),
-      currentDeadline: getDateValue(
-        task.currentDeadline
-      ),
+      originalDeadline: getDateValue(task.originalDeadline),
+      currentDeadline: getDateValue(task.currentDeadline),
     });
-
     setError("");
     setShowForm(true);
   };
 
   const closeForm = () => {
     if (saving) return;
-
     setShowForm(false);
     setEditingTask(null);
     setForm(emptyForm);
@@ -314,7 +264,6 @@ function TasksPage({
 
   const submitForm = async (event) => {
     event.preventDefault();
-
     if (!canManage) return;
 
     setError("");
@@ -325,15 +274,9 @@ function TasksPage({
 
       if (editingTask) {
         delete payload.originalDeadline;
+        if (!form.assignedTo) delete payload.assignedTo;
 
-        if (!form.assignedTo) {
-          delete payload.assignedTo;
-        }
-
-        await onEdit(
-          getId(editingTask),
-          payload
-        );
+        await onEdit(getId(editingTask), payload);
       } else {
         await onCreate({
           ...payload,
@@ -345,9 +288,7 @@ function TasksPage({
       setEditingTask(null);
       setForm(emptyForm);
     } catch (err) {
-      setError(
-        err.message || "Unable to save task."
-      );
+      setError(err.message || "Unable to save task.");
     } finally {
       setSaving(false);
     }
@@ -360,9 +301,7 @@ function TasksPage({
     try {
       await onLoadComments?.(getId(task));
     } catch (err) {
-      setError(
-        err.message || "Unable to load comments."
-      );
+      setError(err.message || "Unable to load comments.");
     }
   };
 
@@ -370,34 +309,27 @@ function TasksPage({
     if (!canUpdateStatus) return;
 
     setError("");
-
     try {
       await onStatusChange?.(taskId, status);
     } catch (err) {
-      setError(
-        err.message || "Unable to update task status."
-      );
+      setError(err.message || "Unable to update task status.");
     }
   };
 
   const requestDelete = (task) => {
     if (!canManage) return;
-
     setError("");
     setTaskToDelete(task);
   };
 
   const closeDeleteDialog = () => {
     if (deleting) return;
-
     setTaskToDelete(null);
     setError("");
   };
 
   const confirmDelete = async () => {
-    if (!taskToDelete || !canManage || deleting) {
-      return;
-    }
+    if (!taskToDelete || !canManage || deleting) return;
 
     setDeleting(true);
     setError("");
@@ -406,9 +338,7 @@ function TasksPage({
       await onDelete?.(getId(taskToDelete));
       setTaskToDelete(null);
     } catch (err) {
-      setError(
-        err.message || "Unable to deactivate task."
-      );
+      setError(err.message || "Unable to deactivate task.");
     } finally {
       setDeleting(false);
     }
@@ -416,12 +346,84 @@ function TasksPage({
 
   return (
     <div className="page-container tasks-page">
+      <style>{`
+        @media (max-width: 900px) {
+          .tasks-page .kanban-board {
+            grid-template-columns: repeat(2, minmax(260px, 1fr));
+            overflow-x: auto;
+            padding-bottom: 10px;
+          }
+        }
+
+        @media (max-width: 600px) {
+          .tasks-page {
+            min-width: 0;
+          }
+
+          .tasks-page .page-heading {
+            align-items: stretch;
+            flex-direction: column;
+            gap: 14px;
+          }
+
+          .tasks-page .page-heading > button {
+            width: 100%;
+            justify-content: center;
+          }
+
+          .tasks-page .kanban-filters {
+            display: flex;
+            flex-direction: column;
+            align-items: stretch;
+            gap: 12px;
+          }
+
+          .tasks-page .kanban-search,
+          .tasks-page .kanban-filter-field {
+            width: 100%;
+            min-width: 0;
+          }
+
+          .tasks-page .kanban-board {
+            display: flex;
+            flex-direction: column;
+            overflow: visible;
+            gap: 16px;
+          }
+
+          .tasks-page .kanban-column {
+            width: 100%;
+            min-width: 0;
+          }
+
+          .tasks-page .kanban-task-card {
+            min-width: 0;
+          }
+
+          .tasks-page .kanban-task-details {
+            gap: 10px;
+          }
+
+          .tasks-page .kanban-task-details strong {
+            overflow-wrap: anywhere;
+          }
+
+          .tasks-page .kanban-task-actions {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 8px;
+          }
+
+          .tasks-page .kanban-task-actions button {
+            flex: 1 1 auto;
+          }
+        }
+      `}</style>
+
       <div className="page-heading">
         <div>
           <h1>Tasks</h1>
-          <p>
-            Organize work and track task progress across projects.
-          </p>
+          <p>Organize work and track task progress across projects.</p>
         </div>
 
         {canManage && (
@@ -445,48 +447,31 @@ function TasksPage({
         </div>
 
         <div className="kanban-filter-field">
-          <label htmlFor="task-priority-filter">
-            Priority
-          </label>
-
+          <label htmlFor="task-priority-filter">Priority</label>
           <select
             id="task-priority-filter"
             className="form-select"
             value={priorityFilter}
-            onChange={(event) =>
-              setPriorityFilter(event.target.value)
-            }
+            onChange={(event) => setPriorityFilter(event.target.value)}
           >
             <option value="All">All Priorities</option>
-
             {TASK_PRIORITIES.map((priority) => (
-              <option key={priority} value={priority}>
-                {priority}
-              </option>
+              <option key={priority} value={priority}>{priority}</option>
             ))}
           </select>
         </div>
 
         <div className="kanban-filter-field">
-          <label htmlFor="task-project-filter">
-            Project
-          </label>
-
+          <label htmlFor="task-project-filter">Project</label>
           <select
             id="task-project-filter"
             className="form-select"
             value={projectFilter}
-            onChange={(event) =>
-              setProjectFilter(event.target.value)
-            }
+            onChange={(event) => setProjectFilter(event.target.value)}
           >
             <option value="All">All Projects</option>
-
             {projects.map((project) => (
-              <option
-                key={getId(project)}
-                value={getId(project)}
-              >
+              <option key={getId(project)} value={getId(project)}>
                 {project.projectName}
               </option>
             ))}
@@ -494,11 +479,7 @@ function TasksPage({
         </div>
       </div>
 
-      {error && (
-        <p className="form-error" role="alert">
-          {error}
-        </p>
-      )}
+      {error && <p className="form-error" role="alert">{error}</p>}
 
       {filteredTasks.length === 0 ? (
         <EmptyState
@@ -510,16 +491,12 @@ function TasksPage({
       ) : (
         <div className="kanban-board">
           {TASK_STATUSES.map((status) => (
-            <section
-              className="kanban-column"
-              key={status}
-            >
+            <section className="kanban-column" key={status}>
               <div className="kanban-column-header">
                 <div>
                   <span className="kanban-column-dot" />
                   <h2>{status}</h2>
                 </div>
-
                 <span className="kanban-task-count">
                   {groupedTasks[status]?.length || 0}
                 </span>
@@ -527,9 +504,7 @@ function TasksPage({
 
               <div className="kanban-column-content">
                 {groupedTasks[status]?.length === 0 ? (
-                  <div className="kanban-empty">
-                    No tasks here
-                  </div>
+                  <div className="kanban-empty">No tasks here</div>
                 ) : (
                   groupedTasks[status].map((task) => (
                     <KanbanTaskCard
@@ -565,12 +540,7 @@ function TasksPage({
           members={members}
           isEditing={Boolean(editingTask)}
         />
-
-        {error && (
-          <p className="form-error" role="alert">
-            {error}
-          </p>
-        )}
+        {error && <p className="form-error" role="alert">{error}</p>}
       </Modal>
 
       <Modal
@@ -590,6 +560,7 @@ function TasksPage({
             onClose={() => setSelectedTask(null)}
           />
         )}
+        {error && <p className="form-error" role="alert">{error}</p>}
       </Modal>
 
       <ConfirmDialog
@@ -597,16 +568,14 @@ function TasksPage({
         onClose={closeDeleteDialog}
         onConfirm={confirmDelete}
         title="Deactivate Task"
-        message={`Are you sure you want to deactivate "${taskToDelete?.title || "this task"}"?`}
+        message={`Are you sure you want to deactivate "${
+          taskToDelete?.title || "this task"
+        }"?`}
         confirmText="Deactivate Task"
         isLoading={deleting}
         danger
       >
-        {error && (
-          <p className="form-error" role="alert">
-            {error}
-          </p>
-        )}
+        {error && <p className="form-error" role="alert">{error}</p>}
       </ConfirmDialog>
     </div>
   );

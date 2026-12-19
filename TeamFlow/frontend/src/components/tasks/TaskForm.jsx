@@ -1,4 +1,3 @@
-
 import { useMemo } from "react";
 import Field from "../common/Field";
 import {
@@ -50,7 +49,7 @@ function TaskForm({
   }));
 
   return (
-    <form className="form-layout" onSubmit={onSubmit}>
+    <form className="form-layout teamflow-task-form" onSubmit={onSubmit}>
       <Field
         label="Project"
         name="projectId"
@@ -168,6 +167,50 @@ function TaskForm({
               : "Create Task"}
         </button>
       </div>
+
+      <style>{`
+        .teamflow-task-form {
+          width: 100%;
+          min-width: 0;
+        }
+
+        .teamflow-task-form .form-grid {
+          display: grid;
+          grid-template-columns: repeat(2, minmax(0, 1fr));
+          gap: 16px;
+        }
+
+        .teamflow-task-form .muted-text {
+          padding: 12px 14px;
+          border-radius: 10px;
+          background: #fff5e9;
+          color: #a46b37;
+          font-size: 12px;
+          line-height: 1.6;
+        }
+
+        .teamflow-task-form .modal-actions {
+          display: flex;
+          justify-content: flex-end;
+          gap: 10px;
+          flex-wrap: wrap;
+          margin-top: 10px;
+        }
+
+        @media (max-width: 560px) {
+          .teamflow-task-form .form-grid {
+            grid-template-columns: 1fr;
+          }
+
+          .teamflow-task-form .modal-actions {
+            flex-direction: column-reverse;
+          }
+
+          .teamflow-task-form .modal-actions button {
+            width: 100%;
+          }
+        }
+      `}</style>
     </form>
   );
 }

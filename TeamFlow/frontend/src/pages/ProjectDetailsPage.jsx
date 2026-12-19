@@ -29,7 +29,6 @@ function ProjectDetailsPage({
   onAddMember,
   onRemoveMember,
   canManage = false,
-
   canComment = false,
   onLoadComments,
   comments = [],
@@ -44,9 +43,7 @@ function ProjectDetailsPage({
   const [error, setError] = useState("");
 
   const [showAddForm, setShowAddForm] = useState(false);
-  const [memberForm, setMemberForm] = useState({
-    userId: "",
-  });
+  const [memberForm, setMemberForm] = useState({ userId: "" });
 
   const [submitting, setSubmitting] = useState(false);
   const [actionError, setActionError] = useState("");
@@ -81,19 +78,13 @@ function ProjectDetailsPage({
 
         const result = await loadProjectDetails(projectId);
 
-        if (active) {
-          setDetails(result);
-        }
+        if (active) setDetails(result);
       } catch (err) {
         if (active) {
-          setError(
-            err.message || "Unable to load project details."
-          );
+          setError(err.message || "Unable to load project details.");
         }
       } finally {
-        if (active) {
-          setLoading(false);
-        }
+        if (active) setLoading(false);
       }
     }
 
@@ -129,9 +120,7 @@ function ProjectDetailsPage({
   );
 
   const eligibleUsers = useMemo(() => {
-    const existingIds = new Set(
-      projectMembers.map(getMemberUserId)
-    );
+    const existingIds = new Set(projectMembers.map(getMemberUserId));
 
     return availableUsers.filter(
       (user) =>
@@ -143,9 +132,7 @@ function ProjectDetailsPage({
 
   const taskCounts = useMemo(() => ({
     total: projectTasks.length,
-    todo: projectTasks.filter(
-      (task) => task.status === "To Do"
-    ).length,
+    todo: projectTasks.filter((task) => task.status === "To Do").length,
     inProgress: projectTasks.filter(
       (task) => task.status === "In Progress"
     ).length,
@@ -186,9 +173,7 @@ function ProjectDetailsPage({
       setShowAddForm(false);
       setMemberForm({ userId: "" });
     } catch (err) {
-      setActionError(
-        err.message || "Unable to add team member."
-      );
+      setActionError(err.message || "Unable to add team member.");
     } finally {
       setSubmitting(false);
     }
@@ -204,7 +189,6 @@ function ProjectDetailsPage({
     const member = record.userId || record.user || record;
 
     setActionError("");
-
     setMemberToRemove({
       id: memberId,
       name: getName(member),
@@ -219,9 +203,7 @@ function ProjectDetailsPage({
   };
 
   const confirmRemoveMember = async () => {
-    if (!memberToRemove || !onRemoveMember || removingMember) {
-      return;
-    }
+    if (!memberToRemove || !onRemoveMember || removingMember) return;
 
     setRemovingMember(true);
     setActionError("");
@@ -231,9 +213,7 @@ function ProjectDetailsPage({
       await refreshDetails();
       setMemberToRemove(null);
     } catch (err) {
-      setActionError(
-        err.message || "Unable to remove team member."
-      );
+      setActionError(err.message || "Unable to remove team member.");
     } finally {
       setRemovingMember(false);
     }
@@ -247,9 +227,7 @@ function ProjectDetailsPage({
     try {
       await onLoadComments?.(getId(task));
     } catch (err) {
-      setActionError(
-        err.message || "Unable to load task comments."
-      );
+      setActionError(err.message || "Unable to load task comments.");
     } finally {
       setLoadingComments(false);
     }
@@ -286,6 +264,155 @@ function ProjectDetailsPage({
 
   return (
     <div className="page-container project-details-page">
+      <style>{`
+        @media (max-width: 700px) {
+          .project-details-page {
+            min-width: 0;
+            overflow: hidden;
+          }
+
+          .project-details-page .project-details-hero {
+            display: flex;
+            flex-direction: column;
+            gap: 18px;
+            padding: 18px;
+          }
+
+          .project-details-page .project-details-title {
+            min-width: 0;
+            width: 100%;
+          }
+
+          .project-details-page .project-details-heading-row {
+            flex-wrap: wrap;
+            align-items: center;
+            gap: 10px;
+          }
+
+          .project-details-page .project-details-heading-row h1 {
+            min-width: 0;
+            overflow-wrap: anywhere;
+            font-size: clamp(21px, 6vw, 28px);
+          }
+
+          .project-details-page .project-details-title p {
+            overflow-wrap: anywhere;
+            line-height: 1.6;
+          }
+
+          .project-details-page .project-details-manager {
+            width: 100%;
+            min-width: 0;
+            padding-top: 14px;
+            border-top: 1px solid rgba(128, 128, 128, 0.2);
+          }
+
+          .project-details-page .project-details-manager strong,
+          .project-details-page .project-details-manager small {
+            overflow-wrap: anywhere;
+          }
+
+          .project-details-page .project-information-grid {
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+            gap: 10px;
+          }
+
+          .project-details-page .information-card {
+            min-width: 0;
+            padding: 13px;
+          }
+
+          .project-details-page .information-card strong {
+            overflow-wrap: anywhere;
+            font-size: 14px;
+          }
+
+          .project-details-page .project-task-overview {
+            display: grid;
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+            gap: 10px;
+          }
+
+          .project-details-page .project-task-overview > div {
+            min-width: 0;
+            padding: 14px;
+          }
+
+          .project-details-page .project-task-overview strong {
+            font-size: 22px;
+          }
+
+          .project-details-page .section-heading {
+            align-items: flex-start;
+            flex-direction: column;
+            gap: 13px;
+          }
+
+          .project-details-page .section-heading > button {
+            width: 100%;
+            justify-content: center;
+          }
+
+          .project-details-page .project-member-grid {
+            grid-template-columns: 1fr;
+            gap: 11px;
+          }
+
+          .project-details-page .project-member-card {
+            display: grid;
+            grid-template-columns: 44px minmax(0, 1fr);
+            align-items: center;
+            gap: 11px;
+            padding: 14px;
+          }
+
+          .project-details-page .project-member-card .member-avatar {
+            grid-column: 1;
+            grid-row: 1;
+            width: 44px;
+            height: 44px;
+          }
+
+          .project-details-page .project-member-card .member-info {
+            grid-column: 2;
+            grid-row: 1;
+            min-width: 0;
+          }
+
+          .project-details-page .project-member-card .member-info h3,
+          .project-details-page .project-member-card .member-info p,
+          .project-details-page .project-member-card .member-info span {
+            overflow-wrap: anywhere;
+          }
+
+          .project-details-page .project-member-card > button {
+            grid-column: 1 / -1;
+            width: 100%;
+          }
+
+          .project-details-page .task-table-wrapper {
+            max-width: 100%;
+            overflow-x: auto;
+            -webkit-overflow-scrolling: touch;
+          }
+
+          .project-details-page .task-data-table {
+            min-width: 760px;
+          }
+
+          .project-details-page .project-details-section {
+            min-width: 0;
+          }
+        }
+
+        @media (max-width: 380px) {
+          .project-details-page .project-information-grid,
+          .project-details-page .project-task-overview {
+            grid-template-columns: 1fr;
+          }
+        }
+      `}</style>
+
       <Link to="/projects" className="back-link">
         ← Back to Projects
       </Link>
@@ -302,8 +429,7 @@ function ProjectDetailsPage({
           </div>
 
           <p>
-            {project.description ||
-              "No project description provided."}
+            {project.description || "No project description provided."}
           </p>
         </div>
 
@@ -312,9 +438,7 @@ function ProjectDetailsPage({
           <strong>
             {project.projectManager?.name || "Not specified"}
           </strong>
-          <small>
-            {project.projectManager?.email || ""}
-          </small>
+          <small>{project.projectManager?.email || ""}</small>
         </div>
       </section>
 
@@ -386,9 +510,7 @@ function ProjectDetailsPage({
 
         <ProjectMembers
           members={projectMembers}
-          onRemove={
-            canManage ? requestRemoveMember : undefined
-          }
+          onRemove={canManage ? requestRemoveMember : undefined}
           canManage={canManage}
         />
       </section>

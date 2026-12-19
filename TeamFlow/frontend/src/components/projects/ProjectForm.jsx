@@ -1,5 +1,4 @@
 import { useState } from "react";
-
 import Field from "../common/Field";
 import { PROJECT_STATUSES } from "../../constants";
 import { getId } from "../../utils/helpers";
@@ -91,9 +90,7 @@ function ProjectForm({
       form.currentDeadline &&
       form.currentDeadline < form.originalDeadline
     ) {
-      setError(
-        "Current deadline cannot be before the original deadline."
-      );
+      setError("Current deadline cannot be before the original deadline.");
       return;
     }
 
@@ -132,7 +129,10 @@ function ProjectForm({
   }));
 
   return (
-    <form className="form-layout" onSubmit={handleSubmit}>
+    <form
+      className="form-layout teamflow-project-form"
+      onSubmit={handleSubmit}
+    >
       <Field
         label="Project Name"
         name="projectName"
@@ -208,6 +208,13 @@ function ProjectForm({
         </p>
       )}
 
+      {isAdmin && users.length === 0 && (
+        <p className="form-error">
+          No active Project Managers are available. Create an active
+          Project Manager account before creating a project.
+        </p>
+      )}
+
       <div className="modal-actions">
         <button
           type="button"
@@ -221,10 +228,7 @@ function ProjectForm({
         <button
           type="submit"
           className="btn btn-primary"
-          disabled={
-            isSubmitting ||
-            (isAdmin && users.length === 0)
-          }
+          disabled={isSubmitting || (isAdmin && users.length === 0)}
         >
           {isSubmitting
             ? "Saving..."
@@ -234,12 +238,41 @@ function ProjectForm({
         </button>
       </div>
 
-      {isAdmin && users.length === 0 && (
-        <p className="form-error">
-          No active Project Managers are available. Create an active
-          Project Manager account before creating a project.
-        </p>
-      )}
+      <style>{`
+        .teamflow-project-form {
+          display: flex;
+          flex-direction: column;
+          gap: 17px;
+        }
+
+        .teamflow-project-form .form-grid {
+          display: grid;
+          grid-template-columns: repeat(2, minmax(0, 1fr));
+          gap: 16px;
+        }
+
+        .teamflow-project-form .modal-actions {
+          display: flex;
+          justify-content: flex-end;
+          flex-wrap: wrap;
+          gap: 10px;
+          margin-top: 8px;
+        }
+
+        @media (max-width: 560px) {
+          .teamflow-project-form .form-grid {
+            grid-template-columns: 1fr;
+          }
+
+          .teamflow-project-form .modal-actions {
+            flex-direction: column-reverse;
+          }
+
+          .teamflow-project-form .modal-actions button {
+            width: 100%;
+          }
+        }
+      `}</style>
     </form>
   );
 }

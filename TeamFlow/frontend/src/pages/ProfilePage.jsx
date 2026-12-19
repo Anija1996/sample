@@ -34,7 +34,6 @@ function ProfilePage({ user, onUpdateProfile }) {
 
   const handleSubmit = async (event) => {
     event.preventDefault();
-
     setMessage("");
     setError("");
 
@@ -60,9 +59,7 @@ function ProfilePage({ user, onUpdateProfile }) {
 
       setMessage("Profile updated successfully.");
     } catch (err) {
-      setError(
-        err.message || "Unable to update profile."
-      );
+      setError(err.message || "Unable to update profile.");
     } finally {
       setLoading(false);
     }
@@ -70,6 +67,55 @@ function ProfilePage({ user, onUpdateProfile }) {
 
   return (
     <div className="page-container profile-page">
+      <style>{`
+        @media (max-width: 600px) {
+          .profile-page {
+            min-width: 0;
+          }
+
+          .profile-page .page-heading h1 {
+            font-size: 27px;
+          }
+
+          .profile-page .profile-card {
+            padding: 16px;
+          }
+
+          .profile-page .profile-header {
+            display: flex;
+            align-items: center;
+            gap: 13px;
+            min-width: 0;
+          }
+
+          .profile-page .profile-header > div:last-child {
+            min-width: 0;
+          }
+
+          .profile-page .profile-header h2 {
+            overflow-wrap: anywhere;
+            font-size: 19px;
+          }
+
+          .profile-page .form-grid {
+            grid-template-columns: 1fr;
+          }
+
+          .profile-page .profile-information {
+            margin-top: 16px;
+          }
+
+          .profile-page .form-actions {
+            display: flex;
+          }
+
+          .profile-page .form-actions button {
+            width: 100%;
+            justify-content: center;
+          }
+        }
+      `}</style>
+
       <div className="page-heading">
         <div>
           <h1>My Profile</h1>
@@ -82,21 +128,15 @@ function ProfilePage({ user, onUpdateProfile }) {
       <section className="content-section profile-card">
         <div className="profile-header">
           <div className="profile-avatar-large">
-            {(user?.name || "U")
-              .charAt(0)
-              .toUpperCase()}
+            {(user?.name || "U").charAt(0).toUpperCase()}
           </div>
-
           <div>
             <h2>{user?.name || "User"}</h2>
             <p>{user?.role || "TeamFlow User"}</p>
           </div>
         </div>
 
-        <form
-          className="form-stack"
-          onSubmit={handleSubmit}
-        >
+        <form className="form-stack" onSubmit={handleSubmit}>
           <div className="form-grid">
             <Field
               label="Full Name"
@@ -105,7 +145,6 @@ function ProfilePage({ user, onUpdateProfile }) {
               onChange={handleChange}
               required
             />
-
             <Field
               label="Email Address"
               name="email"
@@ -114,7 +153,6 @@ function ProfilePage({ user, onUpdateProfile }) {
               onChange={handleChange}
               required
             />
-
             <Field
               label="Phone Number"
               name="phone"
@@ -122,7 +160,6 @@ function ProfilePage({ user, onUpdateProfile }) {
               value={profile.phone}
               onChange={handleChange}
             />
-
             <Field
               label="Designation"
               name="designation"
@@ -139,15 +176,11 @@ function ProfilePage({ user, onUpdateProfile }) {
           </div>
 
           {error && (
-            <p className="form-error" role="alert">
-              {error}
-            </p>
+            <p className="form-error" role="alert">{error}</p>
           )}
 
           {message && (
-            <p className="form-success" role="status">
-              {message}
-            </p>
+            <p className="form-success" role="status">{message}</p>
           )}
 
           <div className="form-actions">
