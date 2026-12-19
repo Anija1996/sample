@@ -127,6 +127,7 @@ function TasksPage({
       };
 
       if (editingTask) {
+        delete payload.originalDeadline;
         await onEdit(getId(editingTask), payload);
       } else {
         await onCreate(payload);

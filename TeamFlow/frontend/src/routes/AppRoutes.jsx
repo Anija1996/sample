@@ -182,6 +182,7 @@ function WorkspaceRoutes() {
             element={
               <UserManagementPage
                 users={data.users}
+                projects={data.projects}
                 onCreate={data.createUser}
                 onDeactivate={data.deactivateUser}
               />

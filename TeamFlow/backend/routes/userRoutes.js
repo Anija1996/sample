@@ -25,9 +25,11 @@ router.post(
   createUser
 );
 
+// Admins can view all Project Managers and Team Members.
+// Project Managers can view active Team Members.
 router.get(
   "/",
-  authorizeRoles("Admin"),
+  authorizeRoles("Admin", "Project Manager"),
   getUsers
 );
 

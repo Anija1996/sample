@@ -118,6 +118,7 @@ function TaskForm({
           value={form.originalDeadline || ""}
           onChange={onChange}
           required
+          disabled={isEditing}
         />
 
         <Field

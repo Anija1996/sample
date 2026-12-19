@@ -33,9 +33,10 @@ export function updateMyProfile(data, token) {
   });
 }
 
-export function deactivateUser(userId, token) {
+export function deactivateUser(userId, token, data = {}) {
   return apiRequest(`/api/users/${userId}`, {
     method: "DELETE",
     token,
+    body: JSON.stringify(data),
   });
 }

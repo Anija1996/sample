@@ -5,11 +5,17 @@ function Toast({ toast, onClose }) {
   const type = toast.type || "success";
 
   return (
-    <div
-      className={`toast-message toast-${type}`}
-      role="alert"
-    >
-      <span>{toast.message}</span>
+    <div className={`toast toast-${type}`} role="alert">
+      <div className="toast-content">
+        <strong>
+          {type === "error"
+            ? "Error"
+            : type === "info"
+              ? "Information"
+              : "Success"}
+        </strong>
+        <p>{toast.message}</p>
+      </div>
 
       {onClose && (
         <button

@@ -1,4 +1,3 @@
-
 import Field from "../common/Field";
 import Modal from "../common/Modal";
 
@@ -8,11 +7,15 @@ export default function TeamForm({
   onSubmit,
   onCancel,
   loading = false,
+  isOpen = false,
 }) {
+  if (!isOpen) return null;
+
   const availableUsers = form?.availableUsers || [];
 
   return (
     <Modal
+      isOpen={isOpen}
       title="Add Team Member"
       onClose={onCancel}
     >
@@ -35,7 +38,7 @@ export default function TeamForm({
 
         {availableUsers.length === 0 && (
           <p className="muted-text">
-            No eligible Team Members are available.
+            No eligible Team Members are available for this project.
           </p>
         )}
 
@@ -44,6 +47,7 @@ export default function TeamForm({
             type="button"
             className="btn btn-secondary"
             onClick={onCancel}
+            disabled={loading}
           >
             Cancel
           </button>

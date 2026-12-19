@@ -1,17 +1,25 @@
-
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import { Link, useParams } from "react-router-dom";
+
 import Loading from "../components/common/Loading";
 import StatusBadge from "../components/common/StatusBadge";
 import ProjectMembers from "../components/projects/ProjectMembers";
+import TeamForm from "../components/team/TeamForm";
 import TaskTable from "../components/tasks/TaskTable";
 import { formatDate } from "../utils/dateUtils";
+
+function getMemberUserId(member) {
+  const user = member.userId || member.user || member;
+  return String(user?._id || user?.id || "");
+}
 
 function ProjectDetailsPage({
   projects = [],
   members = [],
   tasks = [],
+  availableUsers = [],
   loadProjectDetails,
+  onAddMember,
   onRemoveMember,
   canManage = false,
 }) {
@@ -20,6 +28,22 @@ function ProjectDetailsPage({
   const [details, setDetails] = useState(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
+
+  const [showAddForm, setShowAddForm] = useState(false);
+  const [memberForm, setMemberForm] = useState({
+    userId: "",
+  });
+  const [submitting, setSubmitting] = useState(false);
+  const [actionError, setActionError] = useState("");
+
+  const refreshDetails = useCallback(async () => {
+    if (!loadProjectDetails) {
+      throw new Error("Project details service is unavailable.");
+    }
+
+    const result = await loadProjectDetails(projectId);
+    setDetails(result);
+  }, [loadProjectDetails, projectId]);
 
   useEffect(() => {
     let active = true;
@@ -59,6 +83,98 @@ function ProjectDetailsPage({
     };
   }, [projectId, loadProjectDetails]);
 
+  const project = details?.project;
+
+  const projectMembers = useMemo(() => {
+    if (details?.members) return details.members;
+
+    return members.filter((member) => {
+      const memberProjectId =
+        member.projectId?._id || member.projectId;
+
+      return String(memberProjectId) === String(projectId);
+    });
+  }, [details, members, projectId]);
+
+  const projectTasks = useMemo(
+    () =>
+      tasks.filter((task) => {
+        const taskProjectId =
+          task.projectId?._id || task.projectId;
+
+        return String(taskProjectId) === String(projectId);
+      }),
+    [tasks, projectId]
+  );
+
+  const eligibleUsers = useMemo(() => {
+    const existingIds = new Set(
+      projectMembers.map(getMemberUserId)
+    );
+
+    return availableUsers.filter(
+      (user) =>
+        user.role === "Team Member" &&
+        user.isActive !== false &&
+        !existingIds.has(String(user._id || user.id))
+    );
+  }, [availableUsers, projectMembers]);
+
+  const handleMemberFieldChange = (event) => {
+    const { name, value } = event.target;
+
+    setMemberForm((previous) => ({
+      ...previous,
+      [name]: value,
+    }));
+  };
+
+  const closeAddForm = () => {
+    if (submitting) return;
+
+    setShowAddForm(false);
+    setMemberForm({ userId: "" });
+    setActionError("");
+  };
+
+  const handleAddMember = async (event) => {
+    event.preventDefault();
+
+    if (!memberForm.userId || !onAddMember) return;
+
+    setSubmitting(true);
+    setActionError("");
+
+    try {
+      await onAddMember(projectId, memberForm.userId);
+      await refreshDetails();
+
+      setShowAddForm(false);
+      setMemberForm({ userId: "" });
+    } catch (err) {
+      setActionError(
+        err.message || "Unable to add team member."
+      );
+    } finally {
+      setSubmitting(false);
+    }
+  };
+
+  const handleRemoveMember = async (memberId) => {
+    if (!onRemoveMember) return;
+
+    setActionError("");
+
+    try {
+      await onRemoveMember(memberId);
+      await refreshDetails();
+    } catch (err) {
+      setActionError(
+        err.message || "Unable to remove team member."
+      );
+    }
+  };
+
   if (loading) {
     return <Loading message="Loading project details..." />;
   }
@@ -72,8 +188,6 @@ function ProjectDetailsPage({
     );
   }
 
-  const project = details?.project;
-
   if (!project) {
     return (
       <div className="page-container">
@@ -82,24 +196,6 @@ function ProjectDetailsPage({
       </div>
     );
   }
-
-  const projectMembers =
-    details.members ||
-    members.filter((member) => {
-      const memberProjectId =
-        member.projectId?._id || member.projectId;
-
-      return String(memberProjectId) === String(projectId);
-    });
-
-  const projectTasks =
-    details.tasks ||
-    tasks.filter((task) => {
-      const taskProjectId =
-        task.projectId?._id || task.projectId;
-
-      return String(taskProjectId) === String(projectId);
-    });
 
   return (
     <div className="page-container">
@@ -138,14 +234,45 @@ function ProjectDetailsPage({
       <section className="content-section">
         <div className="section-heading">
           <h2>Project Team</h2>
+
+          {canManage && (
+            <button
+              type="button"
+              className="btn btn-primary"
+              onClick={() => {
+                setActionError("");
+                setShowAddForm(true);
+              }}
+            >
+              Add Team Member
+            </button>
+          )}
         </div>
+
+        {actionError && (
+          <p className="form-error" role="alert">
+            {actionError}
+          </p>
+        )}
 
         <ProjectMembers
           members={projectMembers}
-          onRemove={canManage ? onRemoveMember : undefined}
+          onRemove={canManage ? handleRemoveMember : undefined}
           canManage={canManage}
         />
       </section>
+
+      <TeamForm
+        form={{
+          ...memberForm,
+          availableUsers: eligibleUsers,
+        }}
+        onChange={handleMemberFieldChange}
+        onSubmit={handleAddMember}
+        onCancel={closeAddForm}
+        loading={submitting}
+        isOpen={showAddForm}
+      />
 
       <section className="content-section">
         <div className="section-heading">

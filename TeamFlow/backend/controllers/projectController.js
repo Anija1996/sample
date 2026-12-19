@@ -1,9 +1,20 @@
-
 const mongoose = require("mongoose");
 const projectModel = require("../models/projectModel");
 const userModel = require("../models/userModel");
 const projectMemberModel = require("../models/projectMemberModel");
 const activityLogModel = require("../models/activityLogModel");
+
+const validateProjectManager = async (managerId) => {
+  if (!mongoose.Types.ObjectId.isValid(managerId)) {
+    return null;
+  }
+
+  return userModel.findOne({
+    _id: managerId,
+    role: "Project Manager",
+    isActive: true,
+  });
+};
 
 const createProject = async (req, res, next) => {
   try {
@@ -13,6 +24,7 @@ const createProject = async (req, res, next) => {
       startDate,
       originalDeadline,
       currentDeadline,
+      projectManager,
     } = req.body;
 
     if (!projectName || !startDate || !originalDeadline) {
@@ -47,23 +59,41 @@ const createProject = async (req, res, next) => {
       });
     }
 
-    const manager = await userModel.findOne({
-      _id: req.user.id,
-      role: "Project Manager",
-      isActive: true,
-    });
+    let managerId = req.user.id;
 
-    if (!manager) {
-      return res.status(403).json({
-        success: false,
-        message: "Only active Project Managers can create projects",
-      });
+    if (req.user.role === "Admin") {
+      if (!projectManager) {
+        return res.status(400).json({
+          success: false,
+          message: "Please select a Project Manager",
+        });
+      }
+
+      const manager = await validateProjectManager(projectManager);
+
+      if (!manager) {
+        return res.status(400).json({
+          success: false,
+          message: "The selected Project Manager is not valid or active",
+        });
+      }
+
+      managerId = manager._id;
+    } else {
+      const manager = await validateProjectManager(req.user.id);
+
+      if (!manager) {
+        return res.status(403).json({
+          success: false,
+          message: "Only active Project Managers can create projects",
+        });
+      }
     }
 
     const project = await projectModel.create({
       projectName: projectName.trim(),
       description,
-      projectManager: req.user.id,
+      projectManager: managerId,
       startDate,
       originalDeadline,
       currentDeadline: finalDeadline,
@@ -192,13 +222,15 @@ const updateProject = async (req, res, next) => {
       });
     }
 
-    if (
-      req.user.role !== "Project Manager" ||
-      project.projectManager.toString() !== req.user.id
-    ) {
+    const isAdmin = req.user.role === "Admin";
+    const isOwner =
+      req.user.role === "Project Manager" &&
+      project.projectManager.toString() === req.user.id;
+
+    if (!isAdmin && !isOwner) {
       return res.status(403).json({
         success: false,
-        message: "Only the owning Project Manager can update this project",
+        message: "You do not have permission to update this project",
       });
     }
 
@@ -208,6 +240,7 @@ const updateProject = async (req, res, next) => {
       startDate,
       currentDeadline,
       status,
+      projectManager,
     } = req.body;
 
     const updates = {};
@@ -226,7 +259,9 @@ const updateProject = async (req, res, next) => {
       updates.projectName = projectName.trim();
     }
 
-    if (description !== undefined) updates.description = description;
+    if (description !== undefined) {
+      updates.description = description;
+    }
 
     if (startDate !== undefined) {
       if (isNaN(new Date(startDate).getTime())) {
@@ -261,6 +296,19 @@ const updateProject = async (req, res, next) => {
       updates.status = status;
     }
 
+    if (isAdmin && projectManager !== undefined) {
+      const manager = await validateProjectManager(projectManager);
+
+      if (!manager) {
+        return res.status(400).json({
+          success: false,
+          message: "The selected Project Manager is not valid or active",
+        });
+      }
+
+      updates.projectManager = manager._id;
+    }
+
     const finalStartDate = updates.startDate || project.startDate;
     const finalDeadline =
       updates.currentDeadline || project.currentDeadline;
@@ -290,6 +338,7 @@ const updateProject = async (req, res, next) => {
 
     const oldDeadline = project.currentDeadline;
     const oldStatus = project.status;
+    const oldManager = project.projectManager.toString();
 
     Object.assign(project, updates);
     await project.save();
@@ -317,6 +366,20 @@ const updateProject = async (req, res, next) => {
         description: `Project "${project.projectName}" status changed from ${oldStatus} to ${status}`,
         oldValue: oldStatus,
         newValue: status,
+      });
+    }
+
+    if (
+      projectManager !== undefined &&
+      oldManager !== project.projectManager.toString()
+    ) {
+      await activityLogModel.create({
+        projectId: project._id,
+        performedBy: req.user.id,
+        activityType: "Project Manager Changed",
+        description: `The Project Manager for "${project.projectName}" was changed`,
+        oldValue: oldManager,
+        newValue: project.projectManager,
       });
     }
 
@@ -351,13 +414,15 @@ const deleteProject = async (req, res, next) => {
       });
     }
 
-    if (
-      req.user.role !== "Project Manager" ||
-      project.projectManager.toString() !== req.user.id
-    ) {
+    const isAdmin = req.user.role === "Admin";
+    const isOwner =
+      req.user.role === "Project Manager" &&
+      project.projectManager.toString() === req.user.id;
+
+    if (!isAdmin && !isOwner) {
       return res.status(403).json({
         success: false,
-        message: "Only the owning Project Manager can deactivate this project",
+        message: "You do not have permission to deactivate this project",
       });
     }
 

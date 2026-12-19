@@ -78,11 +78,22 @@ const createUser = async (req, res, next) => {
 
 const getUsers = async (req, res, next) => {
   try {
+    const filter =
+      req.user.role === "Project Manager"
+        ? {
+            role: "Team Member",
+            isActive: true,
+          }
+        : {
+            role: {
+              $in: ["Project Manager", "Team Member"],
+            },
+          };
+
     const users = await userModel
-      .find({
-        role: { $in: ["Project Manager", "Team Member"] },
-      })
-      .select("-password");
+      .find(filter)
+      .select("-password")
+      .sort({ name: 1 });
 
     res.status(200).json({
       success: true,
@@ -106,7 +117,9 @@ const getUserById = async (req, res, next) => {
     const user = await userModel
       .findOne({
         _id: req.params.id,
-        role: { $in: ["Project Manager", "Team Member"] },
+        role: {
+          $in: ["Project Manager", "Team Member"],
+        },
       })
       .select("-password");
 
@@ -209,7 +222,10 @@ const updateMyProfile = async (req, res, next) => {
       .findByIdAndUpdate(
         req.user.id,
         updateData,
-        { new: true, runValidators: true }
+        {
+          new: true,
+          runValidators: true,
+        }
       )
       .select("-password");
 
@@ -248,17 +264,20 @@ const deleteUser = async (req, res, next) => {
       });
     }
 
-    const { newProjectManagerId } = req.body;
+    const { newProjectManagerId } = req.body || {};
 
     let transferredProjectCount = 0;
-    let unassignedTaskCount = 0;
 
     await session.withTransaction(async () => {
-      const user = await userModel.findOne({
-        _id: req.params.id,
-        role: { $in: ["Project Manager", "Team Member"] },
-        isActive: true,
-      }).session(session);
+      const user = await userModel
+        .findOne({
+          _id: req.params.id,
+          role: {
+            $in: ["Project Manager", "Team Member"],
+          },
+          isActive: true,
+        })
+        .session(session);
 
       if (!user) {
         const error = new Error("Active user not found");
@@ -266,19 +285,24 @@ const deleteUser = async (req, res, next) => {
         throw error;
       }
 
+      // PROJECT MANAGER DEACTIVATION
       if (user.role === "Project Manager") {
-        const projects = await projectModel.find({
-          projectManager: user._id,
-        }).session(session);
+        const activeProjects = await projectModel
+          .find({
+            projectManager: user._id,
+            isActive: true,
+          })
+          .session(session);
 
-        if (projects.length > 0) {
+        if (activeProjects.length > 0) {
           if (
             !newProjectManagerId ||
             !mongoose.Types.ObjectId.isValid(newProjectManagerId)
           ) {
             const error = new Error(
-              "Please provide an active Project Manager to take ownership of the projects"
+              "Please select an active Project Manager to take ownership of this user's active projects"
             );
+
             error.statusCode = 400;
             throw error;
           }
@@ -287,26 +311,31 @@ const deleteUser = async (req, res, next) => {
             const error = new Error(
               "The replacement Project Manager must be a different user"
             );
+
             error.statusCode = 400;
             throw error;
           }
 
-          const newProjectManager = await userModel.findOne({
-            _id: newProjectManagerId,
-            role: "Project Manager",
-            isActive: true,
-          }).session(session);
+          const newProjectManager = await userModel
+            .findOne({
+              _id: newProjectManagerId,
+              role: "Project Manager",
+              isActive: true,
+            })
+            .session(session);
 
           if (!newProjectManager) {
             const error = new Error(
-              "The selected Project Manager is not valid"
+              "The selected Project Manager is not valid or is inactive"
             );
+
             error.statusCode = 400;
             throw error;
           }
 
-          for (const project of projects) {
+          for (const project of activeProjects) {
             project.projectManager = newProjectManager._id;
+
             await project.save({ session });
 
             await activityLogModel.create(
@@ -324,68 +353,50 @@ const deleteUser = async (req, res, next) => {
             );
           }
 
-          transferredProjectCount = projects.length;
+          transferredProjectCount = activeProjects.length;
         }
       }
 
+      // TEAM MEMBER DEACTIVATION
       if (user.role === "Team Member") {
-        const memberships = await projectMemberModel.find({
-          userId: user._id,
-          isActive: true,
-        }).session(session);
+        const [
+          activeMembershipCount,
+          unfinishedTaskCount,
+        ] = await Promise.all([
+          projectMemberModel.countDocuments({
+            userId: user._id,
+            isActive: true,
+          }).session(session),
 
-        for (const membership of memberships) {
-          membership.isActive = false;
-          membership.removedAt = new Date();
-          await membership.save({ session });
-
-          const outstandingTasks = await taskModel.find({
-            projectId: membership.projectId,
+          taskModel.countDocuments({
             assignedTo: user._id,
             isActive: true,
             status: { $ne: "Completed" },
-          }).session(session);
+          }).session(session),
+        ]);
 
-          for (const task of outstandingTasks) {
-            const previousAssignee = task.assignedTo;
-
-            task.assignedTo = null;
-            await task.save({ session });
-
-            await activityLogModel.create(
-              [
-                {
-                  projectId: membership.projectId,
-                  taskId: task._id,
-                  performedBy: req.user.id,
-                  activityType: "Task Unassigned",
-                  description: `Task "${task.title}" was unassigned because ${user.name}'s account was deactivated`,
-                  oldValue: previousAssignee,
-                  newValue: null,
-                },
-              ],
-              { session }
-            );
-          }
-
-          unassignedTaskCount += outstandingTasks.length;
-
-          await activityLogModel.create(
-            [
-              {
-                projectId: membership.projectId,
-                performedBy: req.user.id,
-                activityType: "Project Member Removed",
-                description: `${user.name} was removed from project membership because their account was deactivated`,
-                oldValue: user._id,
-              },
-            ],
-            { session }
+        if (
+          activeMembershipCount > 0 ||
+          unfinishedTaskCount > 0
+        ) {
+          const error = new Error(
+            "This Team Member cannot be deactivated until all active project memberships and unfinished tasks have been resolved"
           );
+
+          error.statusCode = 409;
+
+          error.details = {
+            activeMembershipCount,
+            unfinishedTaskCount,
+          };
+
+          throw error;
         }
       }
 
+      // Deactivate only after all responsibility checks pass.
       user.isActive = false;
+
       await user.save({ session });
     });
 
@@ -393,13 +404,15 @@ const deleteUser = async (req, res, next) => {
       success: true,
       message: "User deactivated successfully",
       transferredProjectCount,
-      unassignedTaskCount,
     });
   } catch (error) {
     if (error.statusCode) {
       return res.status(error.statusCode).json({
         success: false,
         message: error.message,
+        ...(error.details
+          ? { details: error.details }
+          : {}),
       });
     }
 

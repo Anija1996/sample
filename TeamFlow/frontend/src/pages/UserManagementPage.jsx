@@ -16,14 +16,22 @@ const initialForm = {
   designation: "",
 };
 
+function getId(value) {
+  if (!value) return "";
+  if (typeof value === "string") return value;
+  return value._id || value.id || "";
+}
+
 function UserManagementPage({
   users = [],
+  projects = [],
   onCreate,
   onDeactivate,
 }) {
   const [search, setSearch] = useState("");
   const [showModal, setShowModal] = useState(false);
   const [selectedUser, setSelectedUser] = useState(null);
+  const [replacementManagerId, setReplacementManagerId] = useState("");
 
   const [form, setForm] = useState(initialForm);
   const [saving, setSaving] = useState(false);
@@ -45,6 +53,29 @@ function UserManagementPage({
       )
     );
   }, [users, search]);
+
+  const activeProjectsForSelectedManager = useMemo(() => {
+    if (selectedUser?.role !== "Project Manager") {
+      return [];
+    }
+
+    return projects.filter(
+      (project) =>
+        project.isActive &&
+        getId(project.projectManager) === selectedUser._id
+    );
+  }, [projects, selectedUser]);
+
+  const replacementManagers = useMemo(
+    () =>
+      users.filter(
+        (item) =>
+          item.role === "Project Manager" &&
+          item.isActive &&
+          item._id !== selectedUser?._id
+      ),
+    [users, selectedUser]
+  );
 
   const openCreate = () => {
     setForm(initialForm);
@@ -98,16 +129,36 @@ function UserManagementPage({
     }
   };
 
+  const openDeactivate = (user) => {
+    setSelectedUser(user);
+    setReplacementManagerId("");
+    setError("");
+  };
+
   const confirmDeactivate = async () => {
     if (!selectedUser) return;
+
+    if (
+      activeProjectsForSelectedManager.length > 0 &&
+      !replacementManagerId
+    ) {
+      setError(
+        "Please select a replacement Project Manager for the active projects."
+      );
+      return;
+    }
 
     setSaving(true);
     setError("");
 
     try {
-      await onDeactivate(selectedUser._id);
+      await onDeactivate(
+        selectedUser._id,
+        replacementManagerId || undefined
+      );
 
       setSelectedUser(null);
+      setReplacementManagerId("");
     } catch (err) {
       setError(
         err.message || "Unable to deactivate user."
@@ -121,6 +172,7 @@ function UserManagementPage({
     if (saving) return;
 
     setSelectedUser(null);
+    setReplacementManagerId("");
     setError("");
   };
 
@@ -185,10 +237,7 @@ function UserManagementPage({
                       <button
                         type="button"
                         className="btn btn-small btn-danger"
-                        onClick={() => {
-                          setSelectedUser(item);
-                          setError("");
-                        }}
+                        onClick={() => openDeactivate(item)}
                       >
                         Deactivate
                       </button>
@@ -294,10 +343,70 @@ function UserManagementPage({
         onClose={closeDeactivate}
         onConfirm={confirmDeactivate}
         title="Deactivate User"
-        message={`Are you sure you want to deactivate ${selectedUser?.name || "this user"}? If they still have active project responsibilities, deactivation will be blocked.`}
+        message={`Are you sure you want to deactivate ${selectedUser?.name || "this user"}?`}
         confirmText="Deactivate"
         isLoading={saving}
       >
+        {selectedUser?.role === "Project Manager" &&
+          activeProjectsForSelectedManager.length > 0 && (
+            <div className="form-stack">
+              <p>
+                This Project Manager owns{" "}
+                <strong>
+                  {activeProjectsForSelectedManager.length} active project(s)
+                </strong>
+                . Select another active Project Manager to transfer them.
+              </p>
+
+              <div>
+                <label
+                  className="form-label"
+                  htmlFor="replacementProjectManager"
+                >
+                  Replacement Project Manager
+                </label>
+
+                <select
+                  id="replacementProjectManager"
+                  className="form-select"
+                  value={replacementManagerId}
+                  onChange={(event) =>
+                    setReplacementManagerId(event.target.value)
+                  }
+                  disabled={saving}
+                >
+                  <option value="">
+                    Select a Project Manager
+                  </option>
+
+                  {replacementManagers.map((manager) => (
+                    <option
+                      key={manager._id}
+                      value={manager._id}
+                    >
+                      {manager.name} ({manager.email})
+                    </option>
+                  ))}
+                </select>
+
+                {replacementManagers.length === 0 && (
+                  <p className="form-error">
+                    There are no other active Project Managers available.
+                    Create or activate another Project Manager before continuing.
+                  </p>
+                )}
+              </div>
+            </div>
+          )}
+
+        {selectedUser?.role === "Team Member" && (
+          <p>
+            Deactivation will be blocked if this Team Member still has
+            active project memberships or unfinished tasks. Resolve
+            those responsibilities first.
+          </p>
+        )}
+
         {error && (
           <p className="form-error">{error}</p>
         )}

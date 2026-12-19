@@ -82,7 +82,7 @@ function useTeamFlow() {
         getActivityLogs(token),
       ];
 
-      if (isAdmin) {
+      if (isAdmin || isManager) {
         requests.push(getUsers(token));
       }
 
@@ -91,9 +91,11 @@ function useTeamFlow() {
       const loadedProjects = extractList(results[0]);
       const loadedTasks = extractList(results[1]);
       const loadedActivities = extractList(results[2]);
-      const loadedUsers = isAdmin
-        ? extractList(results[3])
-        : [];
+
+      const loadedUsers =
+        isAdmin || isManager
+          ? extractList(results[3])
+          : [];
 
       const memberResults = await Promise.all(
         loadedProjects.map(async (project) => {
@@ -104,7 +106,7 @@ function useTeamFlow() {
 
           return extractList(result).map((member) => ({
             ...member,
-            projectId: project,
+            projectId: project._id,
           }));
         })
       );
@@ -119,7 +121,7 @@ function useTeamFlow() {
     } finally {
       setLoading(false);
     }
-  }, [token, user, isAdmin]);
+  }, [token, user, isAdmin, isManager]);
 
   useEffect(() => {
     loadWorkspace();
@@ -266,11 +268,21 @@ function useTeamFlow() {
     }
   };
 
-  const deactivateUserAction = async (id) => {
+  const deactivateUserAction = async (
+    id,
+    newProjectManagerId
+  ) => {
     setError("");
 
     try {
-      await deactivateUser(id, token);
+      await deactivateUser(
+        id,
+        token,
+        newProjectManagerId
+          ? { newProjectManagerId }
+          : {}
+      );
+
       await loadWorkspace();
     } catch (err) {
       setError(err.message || "Unable to deactivate user.");
