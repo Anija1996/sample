@@ -1,4 +1,3 @@
-
 const express = require("express");
 const userValidation = require("../validations/userValidation");
 const protect = require("../middleware/authMiddleware");
@@ -25,8 +24,6 @@ router.post(
   createUser
 );
 
-// Admins can view all Project Managers and Team Members.
-// Project Managers can view active Team Members.
 router.get(
   "/",
   authorizeRoles("Admin", "Project Manager"),
