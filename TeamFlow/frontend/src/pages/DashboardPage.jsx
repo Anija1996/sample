@@ -4,18 +4,6 @@ import RecentProjects from "../components/dashboard/RecentProjects";
 import RecentActivity from "../components/dashboard/RecentActivity";
 import { USER_ROLES } from "../constants";
 
-function getDashboardDescription(role) {
-  if (role === USER_ROLES.ADMIN) {
-    return "Monitor users, projects and overall workspace activity.";
-  }
-
-  if (role === USER_ROLES.PROJECT_MANAGER) {
-    return "Track your projects, tasks and team progress.";
-  }
-
-  return "Keep track of your assigned projects and tasks.";
-}
-
 function DashboardPage({
   user,
   cards = [],
@@ -28,52 +16,92 @@ function DashboardPage({
   return (
     <div className="page-container dashboard-page">
       <style>{`
+        .dashboard-page {
+          min-width: 0;
+        }
+
+        .dashboard-overview-heading {
+          margin: 0 0 18px;
+          color: #242424;
+          font-size: 23px;
+          font-weight: 600;
+        }
+
+        .dashboard-content {
+          display: grid;
+          grid-template-columns: minmax(0, 1.5fr) minmax(280px, 1fr);
+          gap: 20px;
+          margin-top: 28px;
+        }
+
+        .dashboard-main-column,
+        .dashboard-side-column {
+          min-width: 0;
+        }
+
+        .dashboard-side-column {
+          display: flex;
+          flex-direction: column;
+          gap: 20px;
+        }
+
+        .dashboard-note {
+          display: flex;
+          align-items: flex-start;
+          gap: 14px;
+          padding: 20px;
+          border: 1px solid #e9e2d8;
+          border-radius: 14px;
+          background: #fff;
+        }
+
+        .dashboard-note-icon {
+          display: grid;
+          place-items: center;
+          width: 38px;
+          height: 38px;
+          flex-shrink: 0;
+          border-radius: 10px;
+          background: #fff0df;
+          color: #e58b36;
+          font-size: 20px;
+        }
+
+        .dashboard-note h3 {
+          margin: 0 0 6px;
+          color: #292929;
+          font-size: 15px;
+        }
+
+        .dashboard-note p {
+          margin: 0;
+          color: #77716a;
+          font-size: 13px;
+          line-height: 1.6;
+        }
+
+        @media (max-width: 900px) {
+          .dashboard-content {
+            grid-template-columns: 1fr;
+          }
+        }
+
         @media (max-width: 700px) {
-          .dashboard-page {
-            min-width: 0;
+          .dashboard-overview-heading {
+            font-size: 21px;
           }
 
-          .dashboard-page .dashboard-welcome {
-            padding: 18px;
-            gap: 12px;
-          }
-
-          .dashboard-page .dashboard-welcome h1 {
-            font-size: clamp(23px, 6vw, 30px);
-            overflow-wrap: anywhere;
-          }
-
-          .dashboard-page .dashboard-welcome p {
-            line-height: 1.6;
-          }
-
-          .dashboard-page .dashboard-content {
+          .dashboard-content {
             display: flex;
             flex-direction: column;
             gap: 18px;
           }
-
-          .dashboard-page .dashboard-main-column,
-          .dashboard-page .dashboard-side-column {
-            width: 100%;
-            min-width: 0;
-          }
-
-          .dashboard-page .dashboard-note {
-            padding: 16px;
-          }
         }
       `}</style>
 
-      <div className="dashboard-welcome">
-        <div>
-          <span className="dashboard-eyebrow">
-            TEAMFLOW WORKSPACE
-          </span>
-          <h1>Welcome, {user?.name || "User"}!</h1>
-          <p>{getDashboardDescription(user?.role)}</p>
-        </div>
-      </div>
+      <h2 className="dashboard-overview-heading">
+        Overview
+      </h2>
 
       <SummaryCards cards={cards} />
 

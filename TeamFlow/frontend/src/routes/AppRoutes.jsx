@@ -40,31 +40,53 @@ function PublicPasswordRoute({ children }) {
 }
 
 function getDashboardCards(user, data) {
+  const projects = data.projects || [];
+  const tasks = data.tasks || [];
+  const members = data.members || [];
+  const users = data.users || [];
+
+  const completedTasks = tasks.filter(
+    (task) => task.status === "Completed"
+  ).length;
+
+  const overdueTasks = tasks.filter((task) => {
+    if (task.status === "Completed") return false;
+
+    const deadline = task.currentDeadline
+      ? new Date(task.currentDeadline)
+      : null;
+
+    return deadline && deadline < new Date();
+  }).length;
+
+  const activeProjects = projects.filter(
+    (project) =>
+      project.status === "In Progress" && project.isActive !== false
+  ).length;
+
   if (user?.role === "Admin") {
     return [
-      { title: "Total Users", value: data.users.length },
-      { title: "Total Projects", value: data.projects.length },
-      { title: "Total Tasks", value: data.tasks.length },
+      { title: "Total Users", value: users.length },
+      { title: "Total Projects", value: projects.length },
+      { title: "Total Tasks", value: tasks.length },
+      { title: "Active Projects", value: activeProjects },
     ];
   }
 
   if (user?.role === "Project Manager") {
     return [
-      { title: "My Projects", value: data.projects.length },
-      { title: "Total Tasks", value: data.tasks.length },
-      { title: "Team Members", value: data.members.length },
+      { title: "My Projects", value: projects.length },
+      { title: "Total Tasks", value: tasks.length },
+      { title: "Team Members", value: members.length },
+      { title: "Completed Tasks", value: completedTasks },
     ];
   }
 
   return [
-    { title: "My Projects", value: data.projects.length },
-    { title: "Assigned Tasks", value: data.tasks.length },
-    {
-      title: "Completed Tasks",
-      value: data.tasks.filter(
-        (task) => task.status === "Completed"
-      ).length,
-    },
+    { title: "My Projects", value: projects.length },
+    { title: "Assigned Tasks", value: tasks.length },
+    { title: "Completed Tasks", value: completedTasks },
+    { title: "Overdue Tasks", value: overdueTasks },
   ];
 }
 
@@ -84,7 +106,10 @@ function WorkspaceRoutes() {
 
   return (
     <>
-      <MainLayout>
+      <MainLayout
+        projects={data.projects}
+        tasks={data.tasks}
+      >
         <Routes>
           <Route
             path="/"
@@ -98,6 +123,7 @@ function WorkspaceRoutes() {
                 user={user}
                 cards={dashboardCards}
                 projects={data.projects}
+                tasks={data.tasks}
                 activities={data.activities}
               />
             }

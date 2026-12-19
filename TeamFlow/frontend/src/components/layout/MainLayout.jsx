@@ -3,7 +3,11 @@ import { useEffect, useState } from "react";
 import Sidebar from "./Sidebar";
 import Topbar from "./Topbar";
 
-function MainLayout({ children }) {
+function MainLayout({
+  children,
+  projects = [],
+  tasks = [],
+}) {
   const [sidebarOpen, setSidebarOpen] = useState(false);
 
   const closeSidebar = () => setSidebarOpen(false);
@@ -44,6 +48,8 @@ function MainLayout({ children }) {
         <Topbar
           onMenuClick={() => setSidebarOpen(true)}
           isMenuOpen={sidebarOpen}
+          projects={projects}
+          tasks={tasks}
         />
 
         <main className="main-content">
