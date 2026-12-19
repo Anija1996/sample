@@ -42,6 +42,7 @@ function extractList(result) {
   if (Array.isArray(result)) return result;
   if (Array.isArray(result?.data)) return result.data;
   if (Array.isArray(result?.data?.data)) return result.data.data;
+
   return [];
 }
 
@@ -90,17 +91,22 @@ function useTeamFlow() {
       const loadedProjects = extractList(results[0]);
       const loadedTasks = extractList(results[1]);
       const loadedActivities = extractList(results[2]);
-      const loadedUsers = isAdmin ? extractList(results[3]) : [];
+      const loadedUsers = isAdmin
+        ? extractList(results[3])
+        : [];
 
       const memberResults = await Promise.all(
         loadedProjects.map(async (project) => {
-          const result = await getProjectMembers(project._id, token);
+          const result = await getProjectMembers(
+            project._id,
+            token
+          );
 
           return extractList(result).map((member) => ({
             ...member,
             projectId: project,
           }));
-        }),
+        })
       );
 
       setProjects(loadedProjects);
@@ -121,6 +127,8 @@ function useTeamFlow() {
 
   const loadProjectDetails = useCallback(
     async (projectId) => {
+      setError("");
+
       try {
         const [projectResult, memberResult] = await Promise.all([
           getProjectById(projectId, token),
@@ -128,25 +136,31 @@ function useTeamFlow() {
         ]);
 
         const project = extractObject(projectResult);
-        const projectMembers = extractList(memberResult).map((member) => ({
-          ...member,
-          projectId,
-        }));
+
+        const projectMembers = extractList(memberResult).map(
+          (member) => ({
+            ...member,
+            projectId,
+          })
+        );
 
         return {
           project,
           members: projectMembers,
         };
       } catch (err) {
-        setError(err.message || "Unable to load project details.");
+        setError(
+          err.message || "Unable to load project details."
+        );
         throw err;
       }
     },
-    [token],
+    [token]
   );
 
   const createProjectAction = async (data) => {
     setError("");
+
     try {
       await createProject(data, token);
       await loadWorkspace();
@@ -158,6 +172,7 @@ function useTeamFlow() {
 
   const updateProjectAction = async (id, data) => {
     setError("");
+
     try {
       await updateProject(id, data, token);
       await loadWorkspace();
@@ -169,6 +184,7 @@ function useTeamFlow() {
 
   const deleteProjectAction = async (id) => {
     setError("");
+
     try {
       await deleteProject(id, token);
       await loadWorkspace();
@@ -180,6 +196,7 @@ function useTeamFlow() {
 
   const createTaskAction = async (data) => {
     setError("");
+
     try {
       await createTask(data, token);
       await loadWorkspace();
@@ -191,6 +208,7 @@ function useTeamFlow() {
 
   const updateTaskAction = async (id, data) => {
     setError("");
+
     try {
       await updateTask(id, data, token);
       await loadWorkspace();
@@ -202,6 +220,7 @@ function useTeamFlow() {
 
   const deleteTaskAction = async (id) => {
     setError("");
+
     try {
       await deleteTask(id, token);
       await loadWorkspace();
@@ -213,6 +232,7 @@ function useTeamFlow() {
 
   const updateTaskStatus = async (id, status) => {
     setError("");
+
     try {
       await updateTask(id, { status }, token);
       await loadWorkspace();
@@ -224,6 +244,7 @@ function useTeamFlow() {
 
   const createUserAction = async (data) => {
     setError("");
+
     try {
       await createUser(data, token);
       await loadWorkspace();
@@ -235,6 +256,7 @@ function useTeamFlow() {
 
   const updateUserAction = async (id, data) => {
     setError("");
+
     try {
       await updateUser(id, data, token);
       await loadWorkspace();
@@ -246,6 +268,7 @@ function useTeamFlow() {
 
   const deactivateUserAction = async (id) => {
     setError("");
+
     try {
       await deactivateUser(id, token);
       await loadWorkspace();
@@ -257,8 +280,13 @@ function useTeamFlow() {
 
   const addMemberAction = async (projectId, userId) => {
     setError("");
+
     try {
-      await addProjectMember({ projectId, userId }, token);
+      await addProjectMember(
+        { projectId, userId },
+        token
+      );
+
       await loadWorkspace();
     } catch (err) {
       setError(err.message || "Unable to add project member.");
@@ -268,6 +296,7 @@ function useTeamFlow() {
 
   const removeMemberAction = async (memberId) => {
     setError("");
+
     try {
       await removeProjectMember(memberId, token);
       await loadWorkspace();
@@ -279,10 +308,13 @@ function useTeamFlow() {
 
   const loadTaskComments = async (taskId) => {
     setError("");
+
     try {
       const result = await getTaskComments(taskId, token);
       const comments = extractList(result);
+
       setTaskComments(comments);
+
       return comments;
     } catch (err) {
       setError(err.message || "Unable to load comments.");
@@ -292,6 +324,7 @@ function useTeamFlow() {
 
   const addCommentAction = async (data) => {
     setError("");
+
     try {
       await addTaskComment(data, token);
       await loadTaskComments(data.taskId);
@@ -301,8 +334,13 @@ function useTeamFlow() {
     }
   };
 
-  const updateCommentAction = async (commentId, data, taskId) => {
+  const updateCommentAction = async (
+    commentId,
+    data,
+    taskId
+  ) => {
     setError("");
+
     try {
       await updateTaskComment(commentId, data, token);
       await loadTaskComments(taskId);
@@ -312,8 +350,12 @@ function useTeamFlow() {
     }
   };
 
-  const deleteCommentAction = async (commentId, taskId) => {
+  const deleteCommentAction = async (
+    commentId,
+    taskId
+  ) => {
     setError("");
+
     try {
       await deleteTaskComment(commentId, token);
       await loadTaskComments(taskId);
@@ -325,6 +367,7 @@ function useTeamFlow() {
 
   const changePasswordAction = async (data) => {
     setError("");
+
     try {
       await changePassword(data, token);
     } catch (err) {
@@ -340,32 +383,51 @@ function useTeamFlow() {
     members,
     activities,
     taskComments,
+
     loading,
     error,
+
     isAdmin,
     isManager,
+
     canManageProjects: isManager,
     canManageTasks: isManager,
+
     loadWorkspace,
     loadProjectDetails,
+
     createProject: createProjectAction,
     updateProject: updateProjectAction,
     deleteProject: deleteProjectAction,
+
     createTask: createTaskAction,
     updateTask: updateTaskAction,
     deleteTask: deleteTaskAction,
     updateTaskStatus,
+
     createUser: createUserAction,
     updateUser: updateUserAction,
     deactivateUser: deactivateUserAction,
+
     addMember: addMemberAction,
     removeMember: removeMemberAction,
+    removeProjectMember: removeMemberAction,
+
     loadTaskComments,
+
     addComment: addCommentAction,
+    addCommentAction,
+
     updateComment: updateCommentAction,
+    updateCommentAction,
+
     deleteComment: deleteCommentAction,
+    deleteCommentAction,
+
     changePassword: changePasswordAction,
+    changePasswordAction,
   };
 }
 
+export { useTeamFlow };
 export default useTeamFlow;

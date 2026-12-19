@@ -21,8 +21,12 @@ const emptyForm = {
 
 function getDateValue(value) {
   if (!value) return "";
+
   const date = new Date(value);
-  return Number.isNaN(date.getTime()) ? "" : date.toISOString().slice(0, 10);
+
+  return Number.isNaN(date.getTime())
+    ? ""
+    : date.toISOString().slice(0, 10);
 }
 
 function TasksPage({
@@ -35,6 +39,7 @@ function TasksPage({
   onStatusChange,
   canManage = false,
   canUpdateStatus = false,
+  canComment = false,
   onLoadComments,
   comments = [],
   onAddComment,
@@ -65,11 +70,22 @@ function TasksPage({
       task.status,
       task.priority,
     ].some((value) =>
-      (value || "").toLowerCase().includes(query),
+      String(value || "").toLowerCase().includes(query)
     );
   });
 
+  const handleFormChange = (event) => {
+    const { name, value } = event.target;
+
+    setForm((previousForm) => ({
+      ...previousForm,
+      [name]: value,
+    }));
+  };
+
   const openCreate = () => {
+    if (!canManage) return;
+
     setEditingTask(null);
     setForm(emptyForm);
     setError("");
@@ -77,6 +93,8 @@ function TasksPage({
   };
 
   const openEdit = (task) => {
+    if (!canManage) return;
+
     setEditingTask(task);
 
     setForm({
@@ -96,6 +114,9 @@ function TasksPage({
 
   const submitForm = async (event) => {
     event.preventDefault();
+
+    if (!canManage) return;
+
     setError("");
     setSaving(true);
 
@@ -126,17 +147,19 @@ function TasksPage({
     setSelectedTask(task);
 
     try {
-      await onLoadComments(getId(task));
+      await onLoadComments?.(getId(task));
     } catch (err) {
       setError(err.message || "Unable to load comments.");
     }
   };
 
   const handleStatusChange = async (taskId, status) => {
+    if (!canUpdateStatus) return;
+
     setError("");
 
     try {
-      await onStatusChange(taskId, status);
+      await onStatusChange?.(taskId, status);
     } catch (err) {
       setError(err.message || "Unable to update task status.");
     }
@@ -179,9 +202,11 @@ function TasksPage({
       ) : (
         <TaskTable
           tasks={filteredTasks}
-          onEdit={openEdit}
-          onDelete={onDelete}
-          onStatusChange={handleStatusChange}
+          onEdit={canManage ? openEdit : undefined}
+          onDelete={canManage ? onDelete : undefined}
+          onStatusChange={
+            canUpdateStatus ? handleStatusChange : undefined
+          }
           onComments={openComments}
           canManage={canManage}
           canUpdateStatus={canUpdateStatus}
@@ -195,7 +220,7 @@ function TasksPage({
       >
         <TaskForm
           form={form}
-          onChange={setForm}
+          onChange={handleFormChange}
           onSubmit={submitForm}
           onCancel={() => setShowForm(false)}
           loading={saving}
@@ -217,6 +242,7 @@ function TasksPage({
           <TaskComments
             task={selectedTask}
             comments={comments}
+            canComment={canComment}
             onAdd={onAddComment}
             onEdit={onEditComment}
             onDelete={onDeleteComment}

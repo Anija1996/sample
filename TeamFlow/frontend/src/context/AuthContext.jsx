@@ -7,7 +7,24 @@ export const AuthContext = createContext(null);
 function getStoredSession() {
   try {
     const stored = localStorage.getItem(SESSION_KEY);
-    return stored ? JSON.parse(stored) : null;
+
+    if (!stored) return null;
+
+    const session = JSON.parse(stored);
+
+    if (
+      !session ||
+      typeof session.token !== "string" ||
+      !session.token ||
+      !session.user ||
+      !session.user._id ||
+      !session.user.role
+    ) {
+      localStorage.removeItem(SESSION_KEY);
+      return null;
+    }
+
+    return session;
   } catch {
     localStorage.removeItem(SESSION_KEY);
     return null;
@@ -26,6 +43,10 @@ export function AuthProvider({ children }) {
   }, [auth]);
 
   const login = (session) => {
+    if (!session?.token || !session?.user) {
+      throw new Error("Invalid login session.");
+    }
+
     setAuth(session);
   };
 

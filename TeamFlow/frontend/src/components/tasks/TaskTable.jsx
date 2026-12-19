@@ -1,5 +1,6 @@
 
 import StatusBadge from "../common/StatusBadge";
+
 import { formatDate } from "../../utils/dateUtils";
 import { TASK_STATUSES } from "../../constants";
 import { getId } from "../../utils/helpers";
@@ -37,6 +38,7 @@ function TaskTable({
               <tr key={taskId}>
                 <td>
                   <strong>{task.title}</strong>
+
                   {task.description && (
                     <p className="table-description">
                       {task.description}
@@ -44,9 +46,13 @@ function TaskTable({
                   )}
                 </td>
 
-                <td>{task.projectId?.projectName || "—"}</td>
+                <td>
+                  {task.projectId?.projectName || "—"}
+                </td>
 
-                <td>{assignedUser?.name || "Unassigned"}</td>
+                <td>
+                  {assignedUser?.name || "Unassigned"}
+                </td>
 
                 <td>
                   <StatusBadge
@@ -56,16 +62,22 @@ function TaskTable({
                 </td>
 
                 <td>
-                  {canManage || canUpdateStatus ? (
+                  {canUpdateStatus ? (
                     <select
                       className="form-control status-select"
                       value={task.status}
                       onChange={(event) =>
-                        onStatusChange?.(taskId, event.target.value)
+                        onStatusChange?.(
+                          taskId,
+                          event.target.value
+                        )
                       }
                     >
                       {TASK_STATUSES.map((status) => (
-                        <option key={status} value={status}>
+                        <option
+                          key={status}
+                          value={status}
+                        >
                           {status}
                         </option>
                       ))}
@@ -75,7 +87,9 @@ function TaskTable({
                   )}
                 </td>
 
-                <td>{formatDate(task.currentDeadline)}</td>
+                <td>
+                  {formatDate(task.currentDeadline)}
+                </td>
 
                 <td>
                   <div className="table-actions">

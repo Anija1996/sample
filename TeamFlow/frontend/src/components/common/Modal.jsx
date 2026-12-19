@@ -12,8 +12,11 @@ function Modal({
     <div
       className="modal-overlay"
       onMouseDown={(event) => {
-        if (event.target === event.currentTarget) {
-          onClose?.();
+        if (
+          event.target === event.currentTarget &&
+          onClose
+        ) {
+          onClose();
         }
       }}
     >
@@ -30,6 +33,7 @@ function Modal({
             type="button"
             className="modal-close"
             onClick={onClose}
+            disabled={!onClose}
             aria-label="Close modal"
           >
             ×

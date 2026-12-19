@@ -1,7 +1,8 @@
-
 import { useMemo, useState } from "react";
+
 import SearchBar from "../components/common/SearchBar";
 import EmptyState from "../components/common/EmptyState";
+
 import { formatDateTime } from "../utils/dateUtils";
 
 function ActivityPage({ activities = [] }) {
@@ -17,8 +18,13 @@ function ActivityPage({ activities = [] }) {
       const performer = activity.performedBy?.name || "";
       const project = activity.projectId?.projectName || "";
 
-      return [description, performer, project]
-        .some((value) => value.toLowerCase().includes(query));
+      return [
+        description,
+        performer,
+        project,
+      ].some((value) =>
+        value.toLowerCase().includes(query)
+      );
     });
   }, [activities, search]);
 
@@ -27,7 +33,9 @@ function ActivityPage({ activities = [] }) {
       <div className="page-heading">
         <div>
           <h1>Activity</h1>
-          <p>Review activity recorded across your projects.</p>
+          <p>
+            Review activity recorded across your projects.
+          </p>
         </div>
       </div>
 
@@ -45,11 +53,15 @@ function ActivityPage({ activities = [] }) {
       ) : (
         <div className="activity-list activity-page-list">
           {filteredActivities.map((activity) => (
-            <article className="activity-item" key={activity._id}>
+            <article
+              className="activity-item"
+              key={activity._id}
+            >
               <div className="activity-indicator" />
 
               <div className="activity-details">
                 <p>{activity.description}</p>
+
                 <span>
                   {activity.performedBy?.name || "User"}
                   {" · "}

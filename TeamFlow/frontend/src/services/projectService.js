@@ -1,39 +1,33 @@
 
 import { apiRequest } from "./api";
 
-export const getProjects = async (token) => {
-  return apiRequest("/api/projects", {
-    token,
-    method: "GET",
-  });
+export const getProjects = (token) => {
+  return apiRequest("/api/projects", { token });
 };
 
-export const getProjectById = async (token, projectId) => {
-  return apiRequest(`/api/projects/${projectId}`, {
-    token,
-    method: "GET",
-  });
+export const getProjectById = (projectId, token) => {
+  return apiRequest(`/api/projects/${projectId}`, { token });
 };
 
-export const createProject = async (token, projectData) => {
+export const createProject = (data, token) => {
   return apiRequest("/api/projects", {
-    token,
     method: "POST",
-    body: JSON.stringify(projectData),
+    token,
+    body: JSON.stringify(data),
   });
 };
 
-export const updateProject = async (token, projectId, projectData) => {
+export const updateProject = (projectId, data, token) => {
   return apiRequest(`/api/projects/${projectId}`, {
-    token,
     method: "PUT",
-    body: JSON.stringify(projectData),
+    token,
+    body: JSON.stringify(data),
   });
 };
 
-export const deleteProject = async (token, projectId) => {
+export const deleteProject = (projectId, token) => {
   return apiRequest(`/api/projects/${projectId}`, {
-    token,
     method: "DELETE",
+    token,
   });
 };

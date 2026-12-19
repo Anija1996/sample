@@ -1,11 +1,16 @@
 
 import MemberCard from "./MemberCard";
 
-function TeamTable({ members = [], onRemove, canManage = false }) {
+function TeamTable({
+  members = [],
+  onRemove,
+  canManage = false,
+}) {
   return (
     <div className="team-grid">
       {members.map((member, index) => {
-        const user = member.userId || member.user || member;
+        const user =
+          member.userId || member.user || member;
 
         return (
           <MemberCard
@@ -15,7 +20,7 @@ function TeamTable({ members = [], onRemove, canManage = false }) {
               `${user.email || "member"}-${index}`
             }
             member={member}
-            onRemove={onRemove}
+            onRemove={canManage ? onRemove : undefined}
             canManage={canManage}
           />
         );

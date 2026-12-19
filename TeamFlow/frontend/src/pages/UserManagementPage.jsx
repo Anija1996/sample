@@ -1,11 +1,11 @@
 
 import { useMemo, useState } from "react";
+
 import SearchBar from "../components/common/SearchBar";
 import Field from "../components/common/Field";
 import Modal from "../components/common/Modal";
 import ConfirmDialog from "../components/common/ConfirmDialog";
 import EmptyState from "../components/common/EmptyState";
-import { useAuth } from "../hooks/useAuth";
 
 const initialForm = {
   name: "",
@@ -19,15 +19,12 @@ const initialForm = {
 function UserManagementPage({
   users = [],
   onCreate,
-  onEdit,
   onDeactivate,
 }) {
-  const { user: currentUser } = useAuth();
-
   const [search, setSearch] = useState("");
   const [showModal, setShowModal] = useState(false);
-  const [editingUser, setEditingUser] = useState(null);
   const [selectedUser, setSelectedUser] = useState(null);
+
   const [form, setForm] = useState(initialForm);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
@@ -43,34 +40,25 @@ function UserManagementPage({
         item.email,
         item.role,
         item.designation,
-      ].some((value) => (value || "").toLowerCase().includes(query)),
+      ].some((value) =>
+        String(value || "").toLowerCase().includes(query)
+      )
     );
   }, [users, search]);
 
   const openCreate = () => {
-    setEditingUser(null);
     setForm(initialForm);
-    setError("");
-    setShowModal(true);
-  };
-
-  const openEdit = (item) => {
-    setEditingUser(item);
-    setForm({
-      name: item.name || "",
-      email: item.email || "",
-      password: "",
-      phone: item.phone || "",
-      role: item.role || "Team Member",
-      designation: item.designation || "",
-    });
     setError("");
     setShowModal(true);
   };
 
   const updateField = (event) => {
     const { name, value } = event.target;
-    setForm((previous) => ({ ...previous, [name]: value }));
+
+    setForm((previous) => ({
+      ...previous,
+      [name]: value,
+    }));
   };
 
   const submitForm = async (event) => {
@@ -82,35 +70,29 @@ function UserManagementPage({
       return;
     }
 
-    if (!editingUser && form.password.length < 8) {
-      setError("Initial password must contain at least 8 characters.");
+    if (form.password.length < 8) {
+      setError(
+        "Initial password must contain at least 8 characters."
+      );
       return;
     }
 
     setSaving(true);
 
     try {
-      const payload = {
+      await onCreate({
         name: form.name.trim(),
         email: form.email.trim(),
+        password: form.password,
         phone: form.phone.trim(),
         role: form.role,
         designation: form.designation.trim(),
-      };
-
-      if (editingUser) {
-        await onEdit(editingUser._id, payload);
-      } else {
-        await onCreate({
-          ...payload,
-          password: form.password,
-        });
-      }
+      });
 
       setShowModal(false);
       setForm(initialForm);
     } catch (err) {
-      setError(err.message || "Unable to save user.");
+      setError(err.message || "Unable to create user.");
     } finally {
       setSaving(false);
     }
@@ -120,15 +102,26 @@ function UserManagementPage({
     if (!selectedUser) return;
 
     setSaving(true);
+    setError("");
 
     try {
       await onDeactivate(selectedUser._id);
+
       setSelectedUser(null);
     } catch (err) {
-      setError(err.message || "Unable to deactivate user.");
+      setError(
+        err.message || "Unable to deactivate user."
+      );
     } finally {
       setSaving(false);
     }
+  };
+
+  const closeDeactivate = () => {
+    if (saving) return;
+
+    setSelectedUser(null);
+    setError("");
   };
 
   return (
@@ -136,7 +129,9 @@ function UserManagementPage({
       <div className="page-heading">
         <div>
           <h1>User Management</h1>
-          <p>Create and manage Project Manager and Team Member accounts.</p>
+          <p>
+            Create and manage Project Manager and Team Member accounts.
+          </p>
         </div>
 
         <button
@@ -176,55 +171,42 @@ function UserManagementPage({
             </thead>
 
             <tbody>
-              {filteredUsers.map((item) => {
-                const isCurrentUser =
-                  String(item._id) === String(currentUser?._id || currentUser?.id);
-
-                return (
-                  <tr key={item._id}>
-                    <td>{item.name}</td>
-                    <td>{item.email}</td>
-                    <td>{item.role}</td>
-                    <td>{item.designation || "—"}</td>
-                    <td>
-                      {item.isActive ? "Active" : "Inactive"}
-                    </td>
-                    <td>
-                      <div className="table-actions">
-                        <button
-                          type="button"
-                          className="btn btn-small btn-secondary"
-                          onClick={() => openEdit(item)}
-                          disabled={!item.isActive}
-                        >
-                          Edit
-                        </button>
-
-                        {isCurrentUser ? (
-                          <span className="muted-text">Your account</span>
-                        ) : item.isActive ? (
-                          <button
-                            type="button"
-                            className="btn btn-small btn-danger"
-                            onClick={() => setSelectedUser(item)}
-                          >
-                            Deactivate
-                          </button>
-                        ) : (
-                          <span className="muted-text">Deactivated</span>
-                        )}
-                      </div>
-                    </td>
-                  </tr>
-                );
-              })}
+              {filteredUsers.map((item) => (
+                <tr key={item._id}>
+                  <td>{item.name}</td>
+                  <td>{item.email}</td>
+                  <td>{item.role}</td>
+                  <td>{item.designation || "—"}</td>
+                  <td>
+                    {item.isActive ? "Active" : "Inactive"}
+                  </td>
+                  <td>
+                    {item.isActive ? (
+                      <button
+                        type="button"
+                        className="btn btn-small btn-danger"
+                        onClick={() => {
+                          setSelectedUser(item);
+                          setError("");
+                        }}
+                      >
+                        Deactivate
+                      </button>
+                    ) : (
+                      <span className="muted-text">
+                        Deactivated
+                      </span>
+                    )}
+                  </td>
+                </tr>
+              ))}
             </tbody>
           </table>
         </div>
       )}
 
       <Modal
-        title={editingUser ? "Edit User" : "Create User"}
+        title="Create User"
         isOpen={showModal}
         onClose={() => !saving && setShowModal(false)}
       >
@@ -246,16 +228,14 @@ function UserManagementPage({
             required
           />
 
-          {!editingUser && (
-            <Field
-              label="Initial Password"
-              name="password"
-              type="password"
-              value={form.password}
-              onChange={updateField}
-              required
-            />
-          )}
+          <Field
+            label="Initial Password"
+            name="password"
+            type="password"
+            value={form.password}
+            onChange={updateField}
+            required
+          />
 
           <Field
             label="Phone"
@@ -270,7 +250,10 @@ function UserManagementPage({
             type="select"
             value={form.role}
             onChange={updateField}
-            options={["Project Manager", "Team Member"]}
+            options={[
+              "Project Manager",
+              "Team Member",
+            ]}
             required
           />
 
@@ -281,7 +264,9 @@ function UserManagementPage({
             onChange={updateField}
           />
 
-          {error && <p className="form-error">{error}</p>}
+          {error && (
+            <p className="form-error">{error}</p>
+          )}
 
           <div className="form-actions">
             <button
@@ -298,7 +283,7 @@ function UserManagementPage({
               className="btn btn-primary"
               disabled={saving}
             >
-              {saving ? "Saving..." : editingUser ? "Update User" : "Create User"}
+              {saving ? "Creating..." : "Create User"}
             </button>
           </div>
         </form>
@@ -306,16 +291,17 @@ function UserManagementPage({
 
       <ConfirmDialog
         isOpen={Boolean(selectedUser)}
-        title="Deactivate User"
-        message={`Are you sure you want to deactivate ${selectedUser?.name || "this user"}?`}
+        onClose={closeDeactivate}
         onConfirm={confirmDeactivate}
-        onCancel={() => !saving && setSelectedUser(null)}
-        loading={saving}
-      />
-
-      {error && !showModal && (
-        <p className="form-error">{error}</p>
-      )}
+        title="Deactivate User"
+        message={`Are you sure you want to deactivate ${selectedUser?.name || "this user"}? If they still have active project responsibilities, deactivation will be blocked.`}
+        confirmText="Deactivate"
+        isLoading={saving}
+      >
+        {error && (
+          <p className="form-error">{error}</p>
+        )}
+      </ConfirmDialog>
     </div>
   );
 }

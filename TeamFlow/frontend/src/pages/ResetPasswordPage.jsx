@@ -16,24 +16,36 @@ function ResetPasswordPage() {
   const [loading, setLoading] = useState(false);
   const [message, setMessage] = useState("");
   const [error, setError] = useState("");
+  const [success, setSuccess] = useState(false);
 
   const updateField = (event) => {
     const { name, value } = event.target;
-    setForm((previous) => ({ ...previous, [name]: value }));
+
+    setForm((previous) => ({
+      ...previous,
+      [name]: value,
+    }));
+
+    setError("");
   };
 
   const submitForm = async (event) => {
     event.preventDefault();
+
     setError("");
     setMessage("");
 
     if (!token) {
-      setError("The password reset link is invalid or incomplete.");
+      setError(
+        "The password reset link is invalid or incomplete. Please request a new reset link."
+      );
       return;
     }
 
     if (form.password.length < 8) {
-      setError("Password must contain at least 8 characters.");
+      setError(
+        "Password must contain at least 8 characters."
+      );
       return;
     }
 
@@ -50,10 +62,20 @@ function ResetPasswordPage() {
         password: form.password,
       });
 
-      setMessage(result.message || "Your password has been reset.");
-      setForm({ password: "", confirmPassword: "" });
+      setMessage(
+        result?.message || "Your password has been reset successfully."
+      );
+
+      setForm({
+        password: "",
+        confirmPassword: "",
+      });
+
+      setSuccess(true);
     } catch (err) {
-      setError(err.message || "Unable to reset your password.");
+      setError(
+        err.message || "Unable to reset your password. The link may have expired."
+      );
     } finally {
       setLoading(false);
     }
@@ -62,39 +84,74 @@ function ResetPasswordPage() {
   return (
     <div className="auth-page">
       <div className="auth-card">
-        <h1>Reset Password</h1>
-        <p>Enter your new password below.</p>
+        <div className="auth-brand">
+          <h1>Reset Password</h1>
+          <p>
+            {success
+              ? "Your account password has been updated."
+              : "Enter your new password below."}
+          </p>
+        </div>
 
-        <form className="form-stack" onSubmit={submitForm}>
-          <Field
-            label="New Password"
-            name="password"
-            type="password"
-            value={form.password}
-            onChange={updateField}
-            required
-          />
+        {success ? (
+          <>
+            <p className="form-success" role="status">
+              {message}
+            </p>
 
-          <Field
-            label="Confirm New Password"
-            name="confirmPassword"
-            type="password"
-            value={form.confirmPassword}
-            onChange={updateField}
-            required
-          />
+            <Link
+              to="/login"
+              className="btn btn-primary"
+            >
+              Go to Login
+            </Link>
+          </>
+        ) : (
+          <>
+            <form
+              className="form-stack"
+              onSubmit={submitForm}
+            >
+              <Field
+                label="New Password"
+                name="password"
+                type="password"
+                value={form.password}
+                onChange={updateField}
+                required
+                disabled={!token || loading}
+              />
 
-          {error && <p className="form-error">{error}</p>}
-          {message && <p className="form-success">{message}</p>}
+              <Field
+                label="Confirm New Password"
+                name="confirmPassword"
+                type="password"
+                value={form.confirmPassword}
+                onChange={updateField}
+                required
+                disabled={!token || loading}
+              />
 
-          <button
-            type="submit"
-            className="btn btn-primary"
-            disabled={loading || !token}
-          >
-            {loading ? "Resetting..." : "Reset Password"}
-          </button>
-        </form>
+              {error && (
+                <p className="form-error" role="alert">
+                  {error}
+                </p>
+              )}
+
+              <button
+                type="submit"
+                className="btn btn-primary"
+                disabled={loading || !token}
+              >
+                {loading ? "Resetting..." : "Reset Password"}
+              </button>
+            </form>
+
+            <Link to="/forgot-password" className="auth-link">
+              Request a New Reset Link
+            </Link>
+          </>
+        )}
 
         <Link to="/login" className="auth-link">
           Back to Login

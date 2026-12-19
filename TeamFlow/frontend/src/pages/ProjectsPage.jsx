@@ -2,7 +2,6 @@
 import { useMemo, useState } from "react";
 import ProjectCard from "../components/projects/ProjectCard";
 import ProjectForm from "../components/projects/ProjectForm";
-import ProjectTable from "../components/projects/ProjectTable";
 import Modal from "../components/common/Modal";
 import ConfirmDialog from "../components/common/ConfirmDialog";
 import SearchBar from "../components/common/SearchBar";
@@ -11,13 +10,10 @@ import { filterBySearch } from "../utils/helpers";
 
 function ProjectsPage({
   projects = [],
-  members = [],
-  users = [],
   onCreate,
   onEdit,
   onDelete,
   canManage = false,
-  isAdmin = false,
 }) {
   const [search, setSearch] = useState("");
   const [showForm, setShowForm] = useState(false);
@@ -37,6 +33,8 @@ function ProjectsPage({
   );
 
   const closeForm = () => {
+    if (submitting) return;
+
     setShowForm(false);
     setSelectedProject(null);
     setError("");
@@ -60,14 +58,16 @@ function ProjectsPage({
 
     try {
       if (selectedProject) {
-        await onEdit?.(selectedProject._id, formData);
+        await onEdit(selectedProject._id, formData);
       } else {
-        await onCreate?.(formData);
+        await onCreate(formData);
       }
 
-      closeForm();
+      setShowForm(false);
+      setSelectedProject(null);
     } catch (err) {
       setError(err.message || "Unable to save project.");
+      throw err;
     } finally {
       setSubmitting(false);
     }
@@ -80,7 +80,7 @@ function ProjectsPage({
     setError("");
 
     try {
-      await onDelete?.(projectToDelete._id);
+      await onDelete(projectToDelete._id);
       setProjectToDelete(null);
     } catch (err) {
       setError(err.message || "Unable to delete project.");
@@ -116,7 +116,7 @@ function ProjectsPage({
         />
       </div>
 
-      {error && (
+      {error && !showForm && (
         <p className="form-error" role="alert">
           {error}
         </p>
@@ -125,33 +125,27 @@ function ProjectsPage({
       {filteredProjects.length === 0 ? (
         <EmptyState
           title="No projects found"
-          message="Try another search or create a project."
+          message={
+            search
+              ? "Try another search."
+              : "Projects will appear here when they are available."
+          }
         />
       ) : (
-        <>
-          <div className="project-grid">
-            {filteredProjects.map((project) => (
-              <ProjectCard
-                key={project._id}
-                project={project}
-                onEdit={canManage ? openEditForm : undefined}
-                onDelete={
-                  canManage
-                    ? (item) => setProjectToDelete(item)
-                    : undefined
-                }
-                canManage={canManage}
-              />
-            ))}
-          </div>
-
-          <ProjectTable
-            projects={filteredProjects}
-            onEdit={openEditForm}
-            onDelete={setProjectToDelete}
-            canManage={canManage}
-          />
-        </>
+        <div className="project-grid">
+          {filteredProjects.map((project) => (
+            <ProjectCard
+              key={project._id}
+              project={project}
+              onEdit={canManage ? openEditForm : undefined}
+              onDelete={
+                canManage
+                  ? setProjectToDelete
+                  : undefined
+              }
+            />
+          ))}
+        </div>
       )}
 
       <Modal
@@ -162,8 +156,6 @@ function ProjectsPage({
       >
         <ProjectForm
           project={selectedProject}
-          members={members}
-          users={users}
           onSubmit={handleSubmit}
           onCancel={closeForm}
           isSubmitting={submitting}
@@ -172,10 +164,14 @@ function ProjectsPage({
 
       <ConfirmDialog
         isOpen={Boolean(projectToDelete)}
-        onClose={() => setProjectToDelete(null)}
+        onClose={() => {
+          if (!submitting) setProjectToDelete(null);
+        }}
         onConfirm={handleDelete}
         title="Delete Project"
-        message={`Are you sure you want to delete "${projectToDelete?.projectName || "this project"}"?`}
+        message={`Are you sure you want to delete "${
+          projectToDelete?.projectName || "this project"
+        }"?`}
         confirmText="Delete"
         isLoading={submitting}
       />

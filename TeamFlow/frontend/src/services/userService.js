@@ -25,6 +25,14 @@ export function updateUser(userId, data, token) {
   });
 }
 
+export function updateMyProfile(data, token) {
+  return apiRequest("/api/users/profile", {
+    method: "PUT",
+    token,
+    body: JSON.stringify(data),
+  });
+}
+
 export function deactivateUser(userId, token) {
   return apiRequest(`/api/users/${userId}`, {
     method: "DELETE",

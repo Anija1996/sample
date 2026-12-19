@@ -11,7 +11,14 @@ function ConfirmDialog({
   cancelText = "Cancel",
   isLoading = false,
   danger = true,
+  children,
 }) {
+  const handleConfirm = () => {
+    if (isLoading || !onConfirm) return;
+
+    onConfirm();
+  };
+
   return (
     <Modal
       isOpen={isOpen}
@@ -19,7 +26,11 @@ function ConfirmDialog({
       title={title}
       size="small"
     >
-      <p className="confirm-message">{message}</p>
+      {message && (
+        <p className="confirm-message">{message}</p>
+      )}
+
+      {children}
 
       <div className="modal-actions">
         <button
@@ -34,8 +45,8 @@ function ConfirmDialog({
         <button
           type="button"
           className={danger ? "btn-danger" : "btn-primary"}
-          onClick={onConfirm}
-          disabled={isLoading}
+          onClick={handleConfirm}
+          disabled={isLoading || !onConfirm}
         >
           {isLoading ? "Please wait..." : confirmText}
         </button>

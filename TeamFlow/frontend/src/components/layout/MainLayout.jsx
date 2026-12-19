@@ -1,10 +1,9 @@
 
 import { useState } from "react";
-import { Outlet } from "react-router-dom";
 import Sidebar from "./Sidebar";
 import Topbar from "./Topbar";
 
-function MainLayout() {
+function MainLayout({ children }) {
   const [sidebarOpen, setSidebarOpen] = useState(false);
 
   const closeSidebar = () => setSidebarOpen(false);
@@ -29,7 +28,7 @@ function MainLayout() {
         <Topbar onMenuClick={() => setSidebarOpen(true)} />
 
         <main className="main-content">
-          <Outlet />
+          {children}
         </main>
       </div>
     </div>

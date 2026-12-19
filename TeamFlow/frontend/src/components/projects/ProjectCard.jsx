@@ -9,11 +9,12 @@ function ProjectCard({ project, onEdit, onDelete }) {
       <div className="project-card-footer">
         <StatusBadge status={project.status} />
         <span className="muted-text">
-          {formatDate(project.currentDeadline)}
+          {formatDate(project.currentDeadline || project.originalDeadline)}
         </span>
       </div>
 
       <h3>{project.projectName}</h3>
+
       <p>{project.description || "No description available."}</p>
 
       <div className="project-card-details">
@@ -25,18 +26,30 @@ function ProjectCard({ project, onEdit, onDelete }) {
       </div>
 
       <div className="project-card-footer">
-        <Link to={`/projects/${project._id}`} className="btn btn-secondary btn-small">
+        <Link
+          to={`/projects/${project._id}`}
+          className="btn btn-secondary btn-small"
+        >
           View Details
         </Link>
 
         <div className="table-actions">
           {onEdit && (
-            <button className="btn btn-secondary btn-small" onClick={onEdit}>
+            <button
+              type="button"
+              className="btn btn-secondary btn-small"
+              onClick={() => onEdit(project)}
+            >
               Edit
             </button>
           )}
+
           {onDelete && (
-            <button className="btn btn-danger btn-small" onClick={onDelete}>
+            <button
+              type="button"
+              className="btn btn-danger btn-small"
+              onClick={() => onDelete(project)}
+            >
               Delete
             </button>
           )}

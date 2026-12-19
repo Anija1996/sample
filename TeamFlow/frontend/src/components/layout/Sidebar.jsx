@@ -10,10 +10,10 @@ const icons = {
   Tasks: "✓",
   Team: "♧",
   Activity: "◷",
-  Profile: "◉",
+  "Profile / Settings": "◉",
 };
 
-function Sidebar({ open = false, onClose }) {
+function Sidebar({ isOpen = false, onClose }) {
   const { user, logout } = useAuth();
   const navigate = useNavigate();
 
@@ -25,7 +25,7 @@ function Sidebar({ open = false, onClose }) {
   }
 
   return (
-    <aside className={`sidebar ${open ? "open" : ""}`}>
+    <aside className={`sidebar ${isOpen ? "open" : ""}`}>
       <div className="sidebar-brand">
         <h2>TeamFlow</h2>
         <span>{user?.role?.toUpperCase() || "WORKSPACE"}</span>
@@ -37,7 +37,9 @@ function Sidebar({ open = false, onClose }) {
             key={item.path}
             to={item.path}
             onClick={onClose}
-            className={({ isActive }) => (isActive ? "active" : "")}
+            className={({ isActive }) =>
+              isActive ? "active" : ""
+            }
           >
             <span>{icons[item.label] || "•"}</span>
             {item.label}
@@ -46,7 +48,11 @@ function Sidebar({ open = false, onClose }) {
       </nav>
 
       <div className="sidebar-footer">
-        <button className="sidebar-logout" onClick={handleLogout}>
+        <button
+          type="button"
+          className="sidebar-logout"
+          onClick={handleLogout}
+        >
           <span>↪</span>
           Logout
         </button>

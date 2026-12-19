@@ -12,7 +12,7 @@ export const getName = (item) => {
 };
 
 export const getInitials = (name = "") => {
-  return name
+  return String(name)
     .trim()
     .split(/\s+/)
     .filter(Boolean)
@@ -26,11 +26,12 @@ export const getErrorMessage = (error) => {
 };
 
 export const filterBySearch = (items = [], search = "", fields = []) => {
-  const searchText = search.trim().toLowerCase();
+  const searchText = String(search).trim().toLowerCase();
 
   if (!searchText) return items;
 
   return items.filter((item) =>
+    item &&
     fields.some((field) =>
       String(item[field] || "")
         .toLowerCase()
@@ -42,13 +43,16 @@ export const filterBySearch = (items = [], search = "", fields = []) => {
 export const isOverdue = (deadline, status) => {
   if (!deadline || status === "Completed") return false;
 
-  return new Date(deadline).getTime() < new Date().setHours(0, 0, 0, 0);
+  return (
+    new Date(deadline).getTime() <
+    new Date().setHours(0, 0, 0, 0)
+  );
 };
 
 export const getStatusClass = (status = "") => {
-  return status.toLowerCase().replace(/\s+/g, "-");
+  return String(status).toLowerCase().replace(/\s+/g, "-");
 };
 
 export const getPriorityClass = (priority = "") => {
-  return priority.toLowerCase();
+  return String(priority).toLowerCase();
 };

@@ -1,6 +1,10 @@
-
 import EmptyState from "../common/EmptyState";
-import { getId, getName, getInitials } from "../../utils/helpers";
+
+import {
+  getId,
+  getName,
+  getInitials,
+} from "../../utils/helpers";
 
 function ProjectMembers({
   members = [],
@@ -19,13 +23,18 @@ function ProjectMembers({
   return (
     <div className="member-grid">
       {members.map((record, index) => {
-        const member = record.userId || record.user || record;
+        const member =
+          record.userId || record.user || record;
+
         const memberId = getId(record);
 
         return (
           <article
             className="member-card"
-            key={memberId || `${member.email || "member"}-${index}`}
+            key={
+              memberId ||
+              `${member.email || "member"}-${index}`
+            }
           >
             <div className="member-avatar">
               {member.profileImage ? (
@@ -40,9 +49,13 @@ function ProjectMembers({
 
             <div className="member-info">
               <h3>{getName(member)}</h3>
+
               <p>{member.email || ""}</p>
+
               <span>
-                {member.designation || member.role || "Team Member"}
+                {member.designation ||
+                  member.role ||
+                  "Team Member"}
               </span>
             </div>
 

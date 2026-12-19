@@ -7,6 +7,7 @@ import { getId } from "../../utils/helpers";
 function TaskComments({
   task,
   comments = [],
+  canComment = false,
   onAdd,
   onEdit,
   onDelete,
@@ -22,6 +23,8 @@ function TaskComments({
 
   const submitComment = async (event) => {
     event.preventDefault();
+
+    if (!canComment || !onAdd) return;
 
     if (!comment.trim()) {
       setError("Please enter a comment.");
@@ -46,6 +49,13 @@ function TaskComments({
   };
 
   const saveEdit = async (commentItem) => {
+    if (!canComment || !onEdit) return;
+
+    const author = commentItem.userId || commentItem.user;
+    const authorId = getId(author);
+
+    if (String(authorId) !== String(getId(user))) return;
+
     if (!editingText.trim()) {
       setError("Comment cannot be empty.");
       return;
@@ -58,7 +68,7 @@ function TaskComments({
       await onEdit(
         getId(commentItem),
         { comment: editingText.trim() },
-        getId(task),
+        getId(task)
       );
 
       setEditingId(null);
@@ -71,6 +81,13 @@ function TaskComments({
   };
 
   const removeComment = async (commentItem) => {
+    if (!canComment || !onDelete) return;
+
+    const author = commentItem.userId || commentItem.user;
+    const authorId = getId(author);
+
+    if (String(authorId) !== String(getId(user))) return;
+
     setLoading(true);
     setError("");
 
@@ -100,26 +117,28 @@ function TaskComments({
         </button>
       </div>
 
-      <form className="form-stack" onSubmit={submitComment}>
-        <label htmlFor="task-comment">Add a comment</label>
+      {canComment && (
+        <form className="form-stack" onSubmit={submitComment}>
+          <label htmlFor="task-comment">Add a comment</label>
 
-        <textarea
-          id="task-comment"
-          className="form-control"
-          rows="3"
-          value={comment}
-          onChange={(event) => setComment(event.target.value)}
-          placeholder="Write your comment..."
-        />
+          <textarea
+            id="task-comment"
+            className="form-control"
+            rows="3"
+            value={comment}
+            onChange={(event) => setComment(event.target.value)}
+            placeholder="Write your comment..."
+          />
 
-        <button
-          type="submit"
-          className="btn btn-primary"
-          disabled={loading || !comment.trim()}
-        >
-          Add Comment
-        </button>
-      </form>
+          <button
+            type="submit"
+            className="btn btn-primary"
+            disabled={loading || !comment.trim()}
+          >
+            Add Comment
+          </button>
+        </form>
+      )}
 
       {error && <p className="form-error">{error}</p>}
 
@@ -129,9 +148,9 @@ function TaskComments({
         ) : (
           comments.map((item) => {
             const author = item.userId || item.user;
-            const authorId = author?._id || author?.id;
-            const isAuthor = String(authorId) === String(user?._id || user?.id);
-            const canDelete = isAuthor || user?.role === "Admin";
+            const authorId = getId(author);
+            const isAuthor =
+              String(authorId) === String(getId(user));
 
             return (
               <article className="comment-item" key={getId(item)}>
@@ -146,7 +165,9 @@ function TaskComments({
                       className="form-control"
                       rows="3"
                       value={editingText}
-                      onChange={(event) => setEditingText(event.target.value)}
+                      onChange={(event) =>
+                        setEditingText(event.target.value)
+                      }
                     />
 
                     <div className="table-actions">
@@ -162,7 +183,10 @@ function TaskComments({
                       <button
                         type="button"
                         className="btn btn-small btn-secondary"
-                        onClick={() => setEditingId(null)}
+                        onClick={() => {
+                          setEditingId(null);
+                          setEditingText("");
+                        }}
                         disabled={loading}
                       >
                         Cancel
@@ -173,31 +197,27 @@ function TaskComments({
                   <p>{item.comment}</p>
                 )}
 
-                {editingId !== getId(item) && (
+                {canComment && isAuthor && editingId !== getId(item) && (
                   <div className="table-actions">
-                    {isAuthor && (
-                      <button
-                        type="button"
-                        className="btn btn-small btn-secondary"
-                        onClick={() => {
-                          setEditingId(getId(item));
-                          setEditingText(item.comment || "");
-                        }}
-                      >
-                        Edit
-                      </button>
-                    )}
+                    <button
+                      type="button"
+                      className="btn btn-small btn-secondary"
+                      onClick={() => {
+                        setEditingId(getId(item));
+                        setEditingText(item.comment || "");
+                      }}
+                    >
+                      Edit
+                    </button>
 
-                    {canDelete && (
-                      <button
-                        type="button"
-                        className="btn btn-small btn-danger"
-                        onClick={() => removeComment(item)}
-                        disabled={loading}
-                      >
-                        Delete
-                      </button>
-                    )}
+                    <button
+                      type="button"
+                      className="btn btn-small btn-danger"
+                      onClick={() => removeComment(item)}
+                      disabled={loading}
+                    >
+                      Delete
+                    </button>
                   </div>
                 )}
               </article>

@@ -1,5 +1,6 @@
 
 import { useState } from "react";
+
 import Field from "../components/common/Field";
 
 function ProfilePage({ user, onChangePassword }) {
@@ -15,40 +16,57 @@ function ProfilePage({ user, onChangePassword }) {
 
   const updateField = (event) => {
     const { name, value } = event.target;
-    setForm((previous) => ({ ...previous, [name]: value }));
+
+    setForm((previous) => ({
+      ...previous,
+      [name]: value,
+    }));
   };
 
   const submitForm = async (event) => {
     event.preventDefault();
+
     setMessage("");
     setError("");
 
+    if (!onChangePassword) {
+      setError("Password change is currently unavailable.");
+      return;
+    }
+
     if (form.newPassword.length < 8) {
-      setError("New password must contain at least 8 characters.");
+      setError(
+        "New password must contain at least 8 characters."
+      );
       return;
     }
 
     if (form.newPassword !== form.confirmPassword) {
-      setError("New password and confirmation do not match.");
+      setError(
+        "New password and confirmation do not match."
+      );
       return;
     }
 
     setLoading(true);
 
     try {
-      await onChangePassword?.({
+      await onChangePassword({
         currentPassword: form.currentPassword,
         newPassword: form.newPassword,
       });
 
       setMessage("Password changed successfully.");
+
       setForm({
         currentPassword: "",
         newPassword: "",
         confirmPassword: "",
       });
     } catch (err) {
-      setError(err.message || "Unable to change password.");
+      setError(
+        err.message || "Unable to change password."
+      );
     } finally {
       setLoading(false);
     }
@@ -59,7 +77,9 @@ function ProfilePage({ user, onChangePassword }) {
       <div className="page-heading">
         <div>
           <h1>Profile</h1>
-          <p>View your account details and change your password.</p>
+          <p>
+            View your account details and change your password.
+          </p>
         </div>
       </div>
 
@@ -92,7 +112,10 @@ function ProfilePage({ user, onChangePassword }) {
       <section className="content-section profile-card">
         <h2>Change Password</h2>
 
-        <form className="form-stack" onSubmit={submitForm}>
+        <form
+          className="form-stack"
+          onSubmit={submitForm}
+        >
           <Field
             label="Current Password"
             name="currentPassword"
@@ -120,8 +143,13 @@ function ProfilePage({ user, onChangePassword }) {
             required
           />
 
-          {error && <p className="form-error">{error}</p>}
-          {message && <p className="form-success">{message}</p>}
+          {error && (
+            <p className="form-error">{error}</p>
+          )}
+
+          {message && (
+            <p className="form-success">{message}</p>
+          )}
 
           <button
             type="submit"

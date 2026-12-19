@@ -12,19 +12,32 @@ function ForgotPasswordPage() {
 
   const submitForm = async (event) => {
     event.preventDefault();
+
     setMessage("");
     setError("");
+
+    const trimmedEmail = email.trim();
+
+    if (!trimmedEmail) {
+      setError("Please enter your registered email address.");
+      return;
+    }
 
     setLoading(true);
 
     try {
-      const result = await forgotPassword(email);
+      const result = await forgotPassword(trimmedEmail);
+
       setMessage(
-        result.message ||
-        "If an account exists for this email, password reset instructions will be sent.",
+        result?.message ||
+          "If an account exists for this email, password reset instructions will be sent to your registered email address."
       );
+
+      setEmail("");
     } catch (err) {
-      setError(err.message || "Unable to process your request.");
+      setError(
+        err.message || "Unable to send password reset instructions. Please try again."
+      );
     } finally {
       setLoading(false);
     }
@@ -33,8 +46,13 @@ function ForgotPasswordPage() {
   return (
     <div className="auth-page">
       <div className="auth-card">
-        <h1>Forgot Password?</h1>
-        <p>Enter your registered email address to request a password reset.</p>
+        <div className="auth-brand">
+          <h1>Forgot Password?</h1>
+          <p>
+            Enter your registered email address. We will send you a
+            password reset link.
+          </p>
+        </div>
 
         <form className="form-stack" onSubmit={submitForm}>
           <Field
@@ -43,19 +61,28 @@ function ForgotPasswordPage() {
             type="email"
             value={email}
             onChange={(event) => setEmail(event.target.value)}
-            placeholder="Enter your email"
+            placeholder="Enter your registered email"
             required
           />
 
-          {error && <p className="form-error">{error}</p>}
-          {message && <p className="form-success">{message}</p>}
+          {error && (
+            <p className="form-error" role="alert">
+              {error}
+            </p>
+          )}
+
+          {message && (
+            <p className="form-success" role="status">
+              {message}
+            </p>
+          )}
 
           <button
             type="submit"
             className="btn btn-primary"
             disabled={loading}
           >
-            {loading ? "Sending..." : "Send Reset Instructions"}
+            {loading ? "Sending..." : "Send Reset Link"}
           </button>
         </form>
 

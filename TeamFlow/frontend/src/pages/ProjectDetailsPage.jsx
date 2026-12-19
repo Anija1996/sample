@@ -30,6 +30,10 @@ function ProjectDetailsPage({
       setDetails(null);
 
       try {
+        if (!loadProjectDetails) {
+          throw new Error("Project details service is unavailable.");
+        }
+
         const result = await loadProjectDetails(projectId);
 
         if (active) {
@@ -37,7 +41,9 @@ function ProjectDetailsPage({
         }
       } catch (err) {
         if (active) {
-          setError(err.message || "Unable to load project details.");
+          setError(
+            err.message || "Unable to load project details."
+          );
         }
       } finally {
         if (active) {
@@ -77,23 +83,36 @@ function ProjectDetailsPage({
     );
   }
 
-  const projectMembers = details.members || members.filter((member) => {
-    const memberProjectId = member.projectId?._id || member.projectId;
-    return String(memberProjectId) === String(projectId);
-  });
+  const projectMembers =
+    details.members ||
+    members.filter((member) => {
+      const memberProjectId =
+        member.projectId?._id || member.projectId;
 
-  const projectTasks = details.tasks || tasks.filter((task) => {
-    const taskProjectId = task.projectId?._id || task.projectId;
-    return String(taskProjectId) === String(projectId);
-  });
+      return String(memberProjectId) === String(projectId);
+    });
+
+  const projectTasks =
+    details.tasks ||
+    tasks.filter((task) => {
+      const taskProjectId =
+        task.projectId?._id || task.projectId;
+
+      return String(taskProjectId) === String(projectId);
+    });
 
   return (
     <div className="page-container">
       <div className="page-heading">
         <div>
           <Link to="/projects">← Back to Projects</Link>
+
           <h1>{project.projectName}</h1>
-          <p>{project.description || "No project description provided."}</p>
+
+          <p>
+            {project.description ||
+              "No project description provided."}
+          </p>
         </div>
 
         <StatusBadge status={project.status} />
@@ -123,7 +142,7 @@ function ProjectDetailsPage({
 
         <ProjectMembers
           members={projectMembers}
-          onRemove={onRemoveMember}
+          onRemove={canManage ? onRemoveMember : undefined}
           canManage={canManage}
         />
       </section>
@@ -136,6 +155,7 @@ function ProjectDetailsPage({
         <TaskTable
           tasks={projectTasks}
           canManage={false}
+          canUpdateStatus={false}
         />
       </section>
     </div>

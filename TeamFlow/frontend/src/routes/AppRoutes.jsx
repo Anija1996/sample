@@ -19,6 +19,7 @@ import ProfilePage from "../pages/ProfilePage";
 import UserManagementPage from "../pages/UserManagementPage";
 import ForgotPasswordPage from "../pages/ForgotPasswordPage";
 import ResetPasswordPage from "../pages/ResetPasswordPage";
+import NotFoundPage from "../pages/NotFoundPage";
 
 function LoginRoute() {
   const { isAuthenticated } = useAuth();
@@ -133,6 +134,7 @@ function WorkspaceRoutes() {
                 members={data.members}
                 canManage={isManager}
                 canUpdateStatus={isMember}
+                canComment={!isAdmin}
                 onCreate={data.createTask}
                 onEdit={data.updateTask}
                 onDelete={data.deleteTask}
@@ -181,7 +183,6 @@ function WorkspaceRoutes() {
               <UserManagementPage
                 users={data.users}
                 onCreate={data.createUser}
-                onEdit={data.updateUser}
                 onDeactivate={data.deactivateUser}
               />
             }
@@ -189,7 +190,7 @@ function WorkspaceRoutes() {
 
           <Route
             path="*"
-            element={<Navigate to="/dashboard" replace />}
+            element={<NotFoundPage />}
           />
         </Routes>
       </MainLayout>

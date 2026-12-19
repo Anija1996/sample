@@ -1,15 +1,27 @@
+import {
+  getId,
+  getName,
+  getInitials,
+} from "../../utils/helpers";
 
-import { getId, getName, getInitials } from "../../utils/helpers";
+function MemberCard({
+  member,
+  onRemove,
+  canManage = false,
+}) {
+  const user =
+    member.userId || member.user || member;
 
-function MemberCard({ member, onRemove, canManage = false }) {
-  const user = member.userId || member.user || member;
   const memberId = getId(member);
 
   return (
     <article className="member-card">
       <div className="member-avatar">
         {user.profileImage ? (
-          <img src={user.profileImage} alt={getName(user)} />
+          <img
+            src={user.profileImage}
+            alt={getName(user)}
+          />
         ) : (
           getInitials(getName(user))
         )}
@@ -17,8 +29,20 @@ function MemberCard({ member, onRemove, canManage = false }) {
 
       <div className="member-info">
         <h3>{getName(user)}</h3>
+
         <p>{user.email || "No email available"}</p>
-        <span>{user.designation || user.role || "Team Member"}</span>
+
+        <span>
+          {user.designation ||
+            user.role ||
+            "Team Member"}
+        </span>
+
+        {member.projectId?.projectName && (
+          <span>
+            Project: {member.projectId.projectName}
+          </span>
+        )}
       </div>
 
       {canManage && memberId && (

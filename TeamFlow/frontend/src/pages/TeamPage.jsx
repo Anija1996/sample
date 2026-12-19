@@ -1,8 +1,10 @@
 
 import { useMemo, useState } from "react";
+
 import SearchBar from "../components/common/SearchBar";
 import TeamTable from "../components/team/TeamTable";
 import EmptyState from "../components/common/EmptyState";
+
 import { getName } from "../utils/helpers";
 
 function TeamPage({
@@ -18,14 +20,17 @@ function TeamPage({
     if (!query) return members;
 
     return members.filter((record) => {
-      const member = record.userId || record.user || record;
+      const member =
+        record.userId || record.user || record;
 
       return [
         getName(member),
         member.email || "",
         member.designation || "",
         record.projectId?.projectName || "",
-      ].some((value) => value.toLowerCase().includes(query));
+      ].some((value) =>
+        String(value).toLowerCase().includes(query)
+      );
     });
   }, [members, search]);
 
@@ -34,7 +39,9 @@ function TeamPage({
       <div className="page-heading">
         <div>
           <h1>Team</h1>
-          <p>View members assigned to your projects.</p>
+          <p>
+            View members assigned to your projects.
+          </p>
         </div>
       </div>
 
@@ -52,7 +59,7 @@ function TeamPage({
       ) : (
         <TeamTable
           members={filteredMembers}
-          onRemove={onRemove}
+          onRemove={canManage ? onRemove : undefined}
           canManage={canManage}
         />
       )}
