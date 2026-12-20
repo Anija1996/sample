@@ -1,18 +1,23 @@
 
 import { useEffect, useState } from "react";
+import { Pencil, LockKeyhole, Save, X } from "lucide-react";
+import { useNavigate } from "react-router-dom";
 import Field from "../components/common/Field";
 
 function ProfilePage({ user, onUpdateProfile }) {
+  const navigate = useNavigate();
+
+  const [editing, setEditing] = useState(false);
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState("");
+  const [message, setMessage] = useState("");
+
   const [profile, setProfile] = useState({
     name: user?.name || "",
     email: user?.email || "",
     phone: user?.phone || "",
     designation: user?.designation || "",
   });
-
-  const [loading, setLoading] = useState(false);
-  const [message, setMessage] = useState("");
-  const [error, setError] = useState("");
 
   useEffect(() => {
     setProfile({
@@ -32,18 +37,18 @@ function ProfilePage({ user, onUpdateProfile }) {
     }));
   };
 
-  const handleSubmit = async (event) => {
+  const handleSave = async (event) => {
     event.preventDefault();
-    setMessage("");
     setError("");
-
-    if (!onUpdateProfile) {
-      setError("Profile update is currently unavailable.");
-      return;
-    }
+    setMessage("");
 
     if (!profile.name.trim() || !profile.email.trim()) {
       setError("Name and email are required.");
+      return;
+    }
+
+    if (!onUpdateProfile) {
+      setError("Profile update is currently unavailable.");
       return;
     }
 
@@ -57,6 +62,7 @@ function ProfilePage({ user, onUpdateProfile }) {
         designation: profile.designation.trim(),
       });
 
+      setEditing(false);
       setMessage("Profile updated successfully.");
     } catch (err) {
       setError(err.message || "Unable to update profile.");
@@ -65,63 +71,106 @@ function ProfilePage({ user, onUpdateProfile }) {
     }
   };
 
+  const handleCancel = () => {
+    setProfile({
+      name: user?.name || "",
+      email: user?.email || "",
+      phone: user?.phone || "",
+      designation: user?.designation || "",
+    });
+
+    setEditing(false);
+    setError("");
+    setMessage("");
+  };
+
+  const profileFields = [
+    { label: "Full Name", name: "name" },
+    { label: "Email Address", name: "email" },
+    { label: "Phone Number", name: "phone" },
+    { label: "Designation", name: "designation" },
+  ];
+
   return (
     <div className="page-container profile-page">
       <div className="page-heading">
         <div>
           <h1>My Profile</h1>
-          <p>
-            View and update your personal account information.
-          </p>
+          <p>View and manage your personal account information.</p>
         </div>
       </div>
 
       <section className="content-section profile-card">
         <div className="profile-header">
           <div className="profile-avatar-large">
-            {(user?.name || "U").charAt(0).toUpperCase()}
+            {user?.profileImage ? (
+              <img src={user.profileImage} alt="Profile" />
+            ) : (
+              (user?.name || "U").charAt(0).toUpperCase()
+            )}
           </div>
-          <div>
+
+          <div className="profile-user-info">
             <h2>{user?.name || "User"}</h2>
-            <p>{user?.role || "TeamFlow User"}</p>
+            <p>{user?.designation || user?.role || "TeamFlow User"}</p>
+          </div>
+
+          <div className="profile-header-actions">
+            <button
+              type="button"
+              className="settings-icon-button profile-action-button"
+              onClick={() => {
+                setEditing(true);
+                setError("");
+                setMessage("");
+              }}
+              disabled={editing}
+            >
+              <Pencil size={17} />
+              <span>Edit Profile</span>
+            </button>
+
+            <button
+              type="button"
+              className="settings-icon-button profile-action-button"
+              onClick={() => navigate("/change-password")}
+            >
+              <LockKeyhole size={17} />
+              <span>Change Password</span>
+            </button>
           </div>
         </div>
 
-        <form className="form-stack" onSubmit={handleSubmit}>
-          <div className="form-grid">
-            <Field
-              label="Full Name"
-              name="name"
-              value={profile.name}
-              onChange={handleChange}
-              required
-            />
-            <Field
-              label="Email Address"
-              name="email"
-              type="email"
-              value={profile.email}
-              onChange={handleChange}
-              required
-            />
-            <Field
-              label="Phone Number"
-              name="phone"
-              type="tel"
-              value={profile.phone}
-              onChange={handleChange}
-            />
-            <Field
-              label="Designation"
-              name="designation"
-              value={profile.designation}
-              onChange={handleChange}
-            />
-          </div>
+        <div className="profile-details-heading">
+          <h3>Profile Details</h3>
+          <p>Your personal information and account details.</p>
+        </div>
 
-          <div className="profile-information">
-            <div>
-              <span>Account Role</span>
+        <form onSubmit={handleSave}>
+          <div className="profile-details-grid">
+            {profileFields.map((field) => (
+              <div className="profile-detail-item" key={field.name}>
+                <label>{field.label}</label>
+
+                {editing ? (
+                  <Field
+                    name={field.name}
+                    type={field.name === "email" ? "email" : "text"}
+                    value={profile[field.name]}
+                    onChange={handleChange}
+                    required={
+                      field.name === "name" ||
+                      field.name === "email"
+                    }
+                  />
+                ) : (
+                  <strong>{profile[field.name] || "—"}</strong>
+                )}
+              </div>
+            ))}
+
+            <div className="profile-detail-item">
+              <label>Account Role</label>
               <strong>{user?.role || "—"}</strong>
             </div>
           </div>
@@ -134,15 +183,28 @@ function ProfilePage({ user, onUpdateProfile }) {
             <p className="form-success" role="status">{message}</p>
           )}
 
-          <div className="form-actions">
-            <button
-              type="submit"
-              className="btn btn-primary"
-              disabled={loading}
-            >
-              {loading ? "Saving..." : "Save Profile"}
-            </button>
-          </div>
+          {editing && (
+            <div className="profile-edit-actions">
+              <button
+                type="button"
+                className="btn btn-secondary"
+                onClick={handleCancel}
+                disabled={loading}
+              >
+                <X size={16} />
+                Cancel
+              </button>
+
+              <button
+                type="submit"
+                className="btn btn-primary"
+                disabled={loading}
+              >
+                <Save size={16} />
+                {loading ? "Saving..." : "Save Changes"}
+              </button>
+            </div>
+          )}
         </form>
       </section>
     </div>

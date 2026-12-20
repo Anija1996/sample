@@ -23,7 +23,6 @@ function Sidebar({ isOpen = false, onClose }) {
     >
       <div className="sidebar-brand">
         <div className="sidebar-brand-logo">✦</div>
-
         <div>
           <h2>TeamFlow</h2>
           <span>PROJECT WORKSPACE</span>
@@ -31,9 +30,7 @@ function Sidebar({ isOpen = false, onClose }) {
       </div>
 
       <nav className="sidebar-nav">
-        <span className="sidebar-section-label">
-          WORKSPACE
-        </span>
+        <span className="sidebar-section-label">WORKSPACE</span>
 
         {navigation.map((item) => (
           <NavLink
@@ -44,21 +41,16 @@ function Sidebar({ isOpen = false, onClose }) {
               isActive ? "active" : ""
             }
           >
-            <span className="sidebar-nav-icon">
-              {item.icon}
-            </span>
-
+            <span className="sidebar-nav-icon">{item.icon}</span>
             <span>{item.label}</span>
           </NavLink>
         ))}
-      </nav>
 
-      <div className="sidebar-footer">
         <NavLink
           to="/settings"
           onClick={onClose}
           className={({ isActive }) =>
-            `sidebar-bottom-link ${isActive ? "active" : ""}`
+            isActive ? "active" : ""
           }
         >
           <span className="sidebar-nav-icon">⚙</span>
@@ -73,7 +65,7 @@ function Sidebar({ isOpen = false, onClose }) {
           <span className="sidebar-nav-icon">↪</span>
           <span>Logout</span>
         </button>
-      </div>
+      </nav>
     </aside>
   );
 }

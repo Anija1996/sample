@@ -19,6 +19,7 @@ import TeamPage from "../pages/TeamPage";
 import ActivityPage from "../pages/ActivityPage";
 import ProfilePage from "../pages/ProfilePage";
 import SettingsPage from "../pages/SettingsPage";
+import ChangePasswordPage from "../pages/ChangePasswordPage";
 import UserManagementPage from "../pages/UserManagementPage";
 import ForgotPasswordPage from "../pages/ForgotPasswordPage";
 import ResetPasswordPage from "../pages/ResetPasswordPage";
@@ -228,6 +229,17 @@ function WorkspaceRoutes() {
             path="/settings"
             element={
               <SettingsPage
+                user={user}
+                onUpdateProfile={data.updateMyProfileAction}
+                onChangePassword={data.changePasswordAction}
+              />
+            }
+          />
+
+          <Route
+            path="/change-password"
+            element={
+              <ChangePasswordPage
                 onChangePassword={data.changePasswordAction}
               />
             }

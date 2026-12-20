@@ -1,4 +1,5 @@
-import { useMemo, useState } from "react";
+
+import { useEffect, useMemo, useRef, useState } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
 import { useAuth } from "../../hooks/useAuth";
 import { getId } from "../../utils/helpers";
@@ -9,12 +10,14 @@ function Topbar({
   projects = [],
   tasks = [],
 }) {
-  const { user } = useAuth();
+  const { user, logout } = useAuth();
   const navigate = useNavigate();
   const location = useLocation();
 
   const [search, setSearch] = useState("");
   const [showResults, setShowResults] = useState(false);
+  const [showProfileMenu, setShowProfileMenu] = useState(false);
+  const profileMenuRef = useRef(null);
 
   const pageTitles = {
     "/dashboard": "Dashboard",
@@ -78,9 +81,27 @@ function Topbar({
     return [...projectResults, ...taskResults].slice(0, 8);
   }, [search, projects, tasks]);
 
-  function openProfile() {
-    navigate("/profile");
-  }
+  useEffect(() => {
+    function handleOutsideClick(event) {
+      if (
+        profileMenuRef.current &&
+        !profileMenuRef.current.contains(event.target)
+      ) {
+        setShowProfileMenu(false);
+      }
+    }
+
+    document.addEventListener("mousedown", handleOutsideClick);
+
+    return () => {
+      document.removeEventListener("mousedown", handleOutsideClick);
+    };
+  }, []);
+
+  useEffect(() => {
+    setShowProfileMenu(false);
+    setShowResults(false);
+  }, [location.pathname]);
 
   function openResult(path) {
     navigate(path);
@@ -96,6 +117,17 @@ function Topbar({
     if (event.key === "Escape") {
       setShowResults(false);
     }
+  }
+
+  function openMenuPage(path) {
+    navigate(path);
+    setShowProfileMenu(false);
+  }
+
+  function handleLogout() {
+    setShowProfileMenu(false);
+    logout();
+    navigate("/login", { replace: true });
   }
 
   return (
@@ -155,29 +187,86 @@ function Topbar({
           )}
         </div>
 
-        <button
-          type="button"
-          className="topbar-profile"
-          onClick={openProfile}
-          aria-label="Open profile"
-          title="My Profile"
+        <div
+          className="topbar-profile-wrapper"
+          ref={profileMenuRef}
         >
-          {user?.profileImage ? (
-            <img
-              src={user.profileImage}
-              alt={user.name || "Profile"}
-            />
-          ) : (
-            <span>
-              {(user?.name || "U").charAt(0).toUpperCase()}
-            </span>
-          )}
+          <button
+            type="button"
+            className="topbar-profile"
+            onClick={() =>
+              setShowProfileMenu((previous) => !previous)
+            }
+            aria-label="Open account menu"
+            aria-expanded={showProfileMenu}
+            title="Account menu"
+          >
+            {user?.profileImage ? (
+              <img
+                src={user.profileImage}
+                alt={user.name || "Profile"}
+              />
+            ) : (
+              <span>
+                {(user?.name || "U").charAt(0).toUpperCase()}
+              </span>
+            )}
+          </button>
 
-          <span className="topbar-user-details">
-            <strong>{user?.name || "User"}</strong>
-            <small>{user?.role || ""}</small>
-          </span>
-        </button>
+          {showProfileMenu && (
+            <div className="profile-dropdown">
+              <div className="profile-dropdown-header">
+                <div className="profile-dropdown-avatar">
+                  {user?.profileImage ? (
+                    <img
+                      src={user.profileImage}
+                      alt={user.name || "Profile"}
+                    />
+                  ) : (
+                    <span>
+                      {(user?.name || "U").charAt(0).toUpperCase()}
+                    </span>
+                  )}
+                </div>
+
+                <div className="profile-dropdown-user">
+                  <strong>{user?.name || "User"}</strong>
+                  <span>
+                    {user?.designation || user?.role || "TeamFlow User"}
+                  </span>
+                </div>
+              </div>
+
+              <div className="profile-dropdown-links">
+                <button
+                  type="button"
+                  onClick={() => openMenuPage("/profile")}
+                >
+                  <span className="profile-dropdown-icon">♙</span>
+                  <span>Profile</span>
+                </button>
+
+                <button
+                  type="button"
+                  onClick={() => openMenuPage("/settings")}
+                >
+                  <span className="profile-dropdown-icon">♧</span>
+                  <span>Change Password</span>
+                </button>
+              </div>
+
+              <div className="profile-dropdown-bottom">
+                <button
+                  type="button"
+                  onClick={handleLogout}
+                >
+                  <span className="profile-dropdown-icon">↪</span>
+                  <span>Logout</span>
+                </button>
+              </div>
+            </div>
+          )}
+        </div>
       </div>
     </header>
   );
