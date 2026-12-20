@@ -1,10 +1,7 @@
 
 import { useMemo } from "react";
 import Field from "../common/Field";
-import {
-  TASK_STATUSES,
-  TASK_PRIORITIES,
-} from "../../constants";
+import { TASK_PRIORITIES } from "../../constants";
 import { getId, getName } from "../../utils/helpers";
 
 function TaskForm({
@@ -57,7 +54,7 @@ function TaskForm({
     ? new Date(selectedProject.currentDeadline)
         .toISOString()
         .slice(0, 10)
-    : "";
+    : form.currentDeadline || "";
 
   return (
     <form className="form-layout teamflow-task-form" onSubmit={onSubmit}>
@@ -128,21 +125,17 @@ function TaskForm({
           <Field
             label="Status"
             name="status"
-            type="select"
             value={form.status || "Not Started"}
-            onChange={onChange}
-            options={TASK_STATUSES}
+            disabled
           />
         )}
 
         <Field
           label="Deadline"
-          name={isEditing ? "currentDeadline" : "deadline"}
+          name="deadline"
           type="date"
-          value={isEditing ? form.currentDeadline || "" : projectDeadline}
-          onChange={onChange}
-          required={isEditing}
-          disabled={!isEditing}
+          value={projectDeadline}
+          disabled
         />
       </div>
 

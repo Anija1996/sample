@@ -1,4 +1,3 @@
-
 import { useState } from "react";
 
 function Field({
@@ -11,6 +10,7 @@ function Field({
   options = [],
   required = false,
   disabled = false,
+  readOnly = false,
   error = "",
   min,
   max,
@@ -22,10 +22,11 @@ function Field({
     id: name,
     name,
     value: value ?? "",
-    onChange,
+    onChange: readOnly || disabled ? undefined : onChange,
     placeholder,
     required,
     disabled,
+    readOnly,
     className: error ? "form-control input-error" : "form-control",
   };
 
@@ -48,11 +49,16 @@ function Field({
       {type === "textarea" ? (
         <textarea {...commonProps} rows={rows} />
       ) : type === "select" ? (
-        <select {...commonProps}>
+        <select
+          {...commonProps}
+          disabled={disabled || readOnly}
+        >
           {placeholder && <option value="">{placeholder}</option>}
+
           {options.map((option) => {
             const optionValue =
               typeof option === "object" ? option.value : option;
+
             const optionLabel =
               typeof option === "object" ? option.label : option;
 
@@ -71,11 +77,12 @@ function Field({
             min={min}
             max={max}
           />
+
           <button
             type="button"
             className="password-toggle"
             onClick={() => setShowPassword((previous) => !previous)}
-            disabled={disabled}
+            disabled={disabled || readOnly}
             aria-label={showPassword ? "Hide password" : "Show password"}
             aria-pressed={showPassword}
           >
@@ -83,7 +90,12 @@ function Field({
           </button>
         </div>
       ) : (
-        <input {...commonProps} type={type} min={min} max={max} />
+        <input
+          {...commonProps}
+          type={type}
+          min={min}
+          max={max}
+        />
       )}
 
       {error && (

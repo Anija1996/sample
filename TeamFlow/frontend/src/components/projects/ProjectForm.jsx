@@ -1,7 +1,5 @@
-
 import { useState } from "react";
 import Field from "../common/Field";
-import { PROJECT_STATUSES } from "../../constants";
 import { getId } from "../../utils/helpers";
 
 const initialForm = {
@@ -60,6 +58,7 @@ function ProjectForm({
   const [error, setError] = useState("");
 
   const today = getTodayDateValue();
+  const existingStartDate = getDateValue(project?.startDate);
 
   const updateField = (event) => {
     const { name, value } = event.target;
@@ -87,7 +86,10 @@ function ProjectForm({
       return;
     }
 
-    if (!project && form.startDate < today) {
+    if (
+      form.startDate < today &&
+      (!project || form.startDate !== existingStartDate)
+    ) {
       setError("Project start date cannot be in the past.");
       return;
     }
@@ -125,7 +127,6 @@ function ProjectForm({
         projectName: form.projectName.trim(),
         description: form.description.trim(),
         startDate: form.startDate,
-        status: project ? form.status : "Not Started",
       };
 
       if (project) {
@@ -134,6 +135,7 @@ function ProjectForm({
       } else {
         payload.originalDeadline = form.originalDeadline;
         payload.currentDeadline = form.originalDeadline;
+        payload.status = "Not Started";
       }
 
       if (isAdmin) {
@@ -194,7 +196,11 @@ function ProjectForm({
           type="date"
           value={form.startDate}
           onChange={updateField}
-          min={!project ? today : undefined}
+          min={
+            project && form.startDate === existingStartDate
+              ? undefined
+              : today
+          }
           required
         />
 
@@ -223,10 +229,8 @@ function ProjectForm({
             <Field
               label="Status"
               name="status"
-              type="select"
               value={form.status}
-              onChange={updateField}
-              options={PROJECT_STATUSES}
+              readOnly
             />
           </>
         )}

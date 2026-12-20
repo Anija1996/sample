@@ -32,7 +32,11 @@ function getDateValue(value) {
 }
 
 function isOverdue(task) {
-  const deadline = task.currentDeadline || task.originalDeadline;
+  const deadline =
+    task.projectId?.currentDeadline ||
+    task.currentDeadline ||
+    task.originalDeadline;
+
   if (!deadline || task.status === "Completed") return false;
 
   const deadlineDate = new Date(deadline);
@@ -47,15 +51,18 @@ function isOverdue(task) {
 function KanbanTaskCard({
   task,
   canManage,
-  canUpdateStatus,
   onEdit,
   onDelete,
-  onStatusChange,
   onComments,
 }) {
   const projectName = task.projectId?.projectName || "Unknown project";
   const assignedName = task.assignedTo?.name || "Unassigned";
   const overdue = isOverdue(task);
+
+  const deadline =
+    task.projectId?.currentDeadline ||
+    task.currentDeadline ||
+    task.originalDeadline;
 
   return (
     <article className="kanban-task-card">
@@ -80,37 +87,19 @@ function KanbanTaskCard({
           <span>Project</span>
           <strong>{projectName}</strong>
         </div>
+
         <div>
           <span>Assigned To</span>
           <strong>{assignedName}</strong>
         </div>
+
         <div>
           <span>Deadline</span>
           <strong className={overdue ? "overdue-text" : ""}>
-            {formatDate(task.currentDeadline || task.originalDeadline)}
+            {formatDate(deadline)}
           </strong>
         </div>
       </div>
-
-      {canUpdateStatus && (
-        <div className="kanban-status-control">
-          <label htmlFor={`task-status-${getId(task)}`}>
-            Update Status
-          </label>
-          <select
-            id={`task-status-${getId(task)}`}
-            className="form-select"
-            value={task.status || "Not Started"}
-            onChange={(event) =>
-              onStatusChange(getId(task), event.target.value)
-            }
-          >
-            {TASK_STATUSES.map((status) => (
-              <option key={status} value={status}>{status}</option>
-            ))}
-          </select>
-        </div>
-      )}
 
       <div className="kanban-task-actions">
         <button
@@ -130,6 +119,7 @@ function KanbanTaskCard({
             >
               Edit
             </button>
+
             <button
               type="button"
               className="btn btn-danger btn-small"
@@ -151,9 +141,7 @@ function TasksPage({
   onCreate,
   onEdit,
   onDelete,
-  onStatusChange,
   canManage = false,
-  canUpdateStatus = false,
   canComment = false,
   onLoadComments,
   comments = [],
@@ -230,6 +218,7 @@ function TasksPage({
 
   const openCreate = () => {
     if (!canManage) return;
+
     setEditingTask(null);
     setForm(emptyForm);
     setError("");
@@ -240,22 +229,27 @@ function TasksPage({
     if (!canManage) return;
 
     setEditingTask(task);
+
     setForm({
       projectId: getId(task.projectId),
       title: task.title || "",
       description: task.description || "",
       assignedTo: getId(task.assignedTo),
       priority: task.priority || "Medium",
-      status: task.status || "To Do",
+      status: task.status || "Not Started",
       originalDeadline: getDateValue(task.originalDeadline),
-      currentDeadline: getDateValue(task.currentDeadline),
+      currentDeadline: getDateValue(
+        task.projectId?.currentDeadline || task.currentDeadline
+      ),
     });
+
     setError("");
     setShowForm(true);
   };
 
   const closeForm = () => {
     if (saving) return;
+
     setShowForm(false);
     setEditingTask(null);
     setForm(emptyForm);
@@ -264,6 +258,7 @@ function TasksPage({
 
   const submitForm = async (event) => {
     event.preventDefault();
+
     if (!canManage) return;
 
     setError("");
@@ -273,11 +268,22 @@ function TasksPage({
       const payload = { ...form };
 
       if (editingTask) {
+        delete payload.status;
         delete payload.originalDeadline;
-        if (!form.assignedTo) delete payload.assignedTo;
+        delete payload.currentDeadline;
+        delete payload.deadline;
+
+        if (!form.assignedTo) {
+          delete payload.assignedTo;
+        }
 
         await onEdit(getId(editingTask), payload);
       } else {
+        delete payload.status;
+        delete payload.originalDeadline;
+        delete payload.currentDeadline;
+        delete payload.deadline;
+
         await onCreate({
           ...payload,
           assignedTo: form.assignedTo,
@@ -305,25 +311,16 @@ function TasksPage({
     }
   };
 
-  const handleStatusChange = async (taskId, status) => {
-    if (!canUpdateStatus) return;
-
-    setError("");
-    try {
-      await onStatusChange?.(taskId, status);
-    } catch (err) {
-      setError(err.message || "Unable to update task status.");
-    }
-  };
-
   const requestDelete = (task) => {
     if (!canManage) return;
+
     setError("");
     setTaskToDelete(task);
   };
 
   const closeDeleteDialog = () => {
     if (deleting) return;
+
     setTaskToDelete(null);
     setError("");
   };
@@ -382,7 +379,9 @@ function TasksPage({
           >
             <option value="All">All Priorities</option>
             {TASK_PRIORITIES.map((priority) => (
-              <option key={priority} value={priority}>{priority}</option>
+              <option key={priority} value={priority}>
+                {priority}
+              </option>
             ))}
           </select>
         </div>
@@ -423,6 +422,7 @@ function TasksPage({
                   <span className="kanban-column-dot" />
                   <h2>{status}</h2>
                 </div>
+
                 <span className="kanban-task-count">
                   {groupedTasks[status]?.length || 0}
                 </span>
@@ -437,10 +437,8 @@ function TasksPage({
                       key={getId(task)}
                       task={task}
                       canManage={canManage}
-                      canUpdateStatus={canUpdateStatus}
                       onEdit={openEdit}
                       onDelete={requestDelete}
-                      onStatusChange={handleStatusChange}
                       onComments={openComments}
                     />
                   ))
@@ -466,6 +464,7 @@ function TasksPage({
           members={members}
           isEditing={Boolean(editingTask)}
         />
+
         {error && <p className="form-error" role="alert">{error}</p>}
       </Modal>
 
@@ -486,6 +485,7 @@ function TasksPage({
             onClose={() => setSelectedTask(null)}
           />
         )}
+
         {error && <p className="form-error" role="alert">{error}</p>}
       </Modal>
 

@@ -16,6 +16,24 @@ const validateProjectManager = async (managerId) => {
   });
 };
 
+const getDateOnly = (value) => {
+  const date = new Date(value);
+
+  if (Number.isNaN(date.getTime())) {
+    return "";
+  }
+
+  return date.toISOString().slice(0, 10);
+};
+
+const getTodayDateOnly = () => {
+  const today = new Date();
+
+  return `${today.getFullYear()}-${String(
+    today.getMonth() + 1
+  ).padStart(2, "0")}-${String(today.getDate()).padStart(2, "0")}`;
+};
+
 const createProject = async (req, res, next) => {
   try {
     const {
@@ -44,6 +62,13 @@ const createProject = async (req, res, next) => {
       return res.status(400).json({
         success: false,
         message: "Please provide valid project details and dates",
+      });
+    }
+
+    if (getDateOnly(startDate) < getTodayDateOnly()) {
+      return res.status(400).json({
+        success: false,
+        message: "Project start date cannot be in the past",
       });
     }
 
@@ -234,12 +259,18 @@ const updateProject = async (req, res, next) => {
       });
     }
 
+    if (Object.prototype.hasOwnProperty.call(req.body, "status")) {
+      return res.status(400).json({
+        success: false,
+        message: "Project status cannot be changed",
+      });
+    }
+
     const {
       projectName,
       description,
       startDate,
       currentDeadline,
-      status,
       projectManager,
     } = req.body;
 
@@ -271,6 +302,20 @@ const updateProject = async (req, res, next) => {
         });
       }
 
+      const requestedStartDate = getDateOnly(startDate);
+      const existingStartDate = getDateOnly(project.startDate);
+      const today = getTodayDateOnly();
+
+      if (
+        requestedStartDate < today &&
+        requestedStartDate !== existingStartDate
+      ) {
+        return res.status(400).json({
+          success: false,
+          message: "Project start date cannot be changed to a past date",
+        });
+      }
+
       updates.startDate = startDate;
     }
 
@@ -283,17 +328,6 @@ const updateProject = async (req, res, next) => {
       }
 
       updates.currentDeadline = currentDeadline;
-    }
-
-    if (status !== undefined) {
-      if (!["Not Started", "In Progress", "Completed"].includes(status)) {
-        return res.status(400).json({
-          success: false,
-          message: "Please provide a valid project status",
-        });
-      }
-
-      updates.status = status;
     }
 
     if (isAdmin && projectManager !== undefined) {
@@ -323,12 +357,6 @@ const updateProject = async (req, res, next) => {
       });
     }
 
-    if (status === "Completed") {
-      updates.completedAt = new Date();
-    } else if (status !== undefined) {
-      updates.completedAt = null;
-    }
-
     if (Object.keys(updates).length === 0) {
       return res.status(400).json({
         success: false,
@@ -337,7 +365,6 @@ const updateProject = async (req, res, next) => {
     }
 
     const oldDeadline = project.currentDeadline;
-    const oldStatus = project.status;
     const oldManager = project.projectManager.toString();
 
     Object.assign(project, updates);
@@ -355,17 +382,6 @@ const updateProject = async (req, res, next) => {
         description: `The deadline for "${project.projectName}" was changed`,
         oldValue: oldDeadline,
         newValue: project.currentDeadline,
-      });
-    }
-
-    if (status !== undefined && oldStatus !== status) {
-      await activityLogModel.create({
-        projectId: project._id,
-        performedBy: req.user.id,
-        activityType: "Project Status Updated",
-        description: `Project "${project.projectName}" status changed from ${oldStatus} to ${status}`,
-        oldValue: oldStatus,
-        newValue: status,
       });
     }
 

@@ -368,8 +368,10 @@ const updateTask = async (req, res, next) => {
         throw error;
       }
 
-      if (req.user.role === "Admin") {
-        const error = new Error("Admin cannot update tasks");
+      if (req.user.role !== "Project Manager") {
+        const error = new Error(
+          "Only Project Managers can edit task details"
+        );
         error.statusCode = 403;
         throw error;
       }
@@ -388,18 +390,21 @@ const updateTask = async (req, res, next) => {
         throw error;
       }
 
-      const isAssignedMember =
-        req.user.role === "Team Member" &&
-        task.assignedTo?.toString() === req.user.id;
+      const restrictedFields = [
+        "status",
+        "currentDeadline",
+        "originalDeadline",
+      ];
 
       if (
-        req.user.role === "Team Member" &&
-        !isAssignedMember
+        restrictedFields.some((field) =>
+          Object.prototype.hasOwnProperty.call(req.body, field)
+        )
       ) {
         const error = new Error(
-          "You do not have permission to update this task"
+          "Task status and deadline are controlled automatically"
         );
-        error.statusCode = 403;
+        error.statusCode = 400;
         throw error;
       }
 
@@ -408,23 +413,7 @@ const updateTask = async (req, res, next) => {
         description,
         assignedTo,
         priority,
-        status,
-        currentDeadline,
       } = req.body;
-
-      if (req.user.role === "Team Member") {
-        const invalidFields = Object.keys(req.body).filter(
-          (field) => field !== "status"
-        );
-
-        if (invalidFields.length > 0) {
-          const error = new Error(
-            "Team Members can only update task status"
-          );
-          error.statusCode = 403;
-          throw error;
-        }
-      }
 
       const updates = {};
 
@@ -458,36 +447,6 @@ const updateTask = async (req, res, next) => {
         }
 
         updates.priority = priority;
-      }
-
-      if (status !== undefined) {
-        if (!TASK_STATUSES.includes(status)) {
-          const error = new Error("Please provide a valid task status");
-          error.statusCode = 400;
-          throw error;
-        }
-
-        updates.status = status;
-      }
-
-      if (currentDeadline !== undefined) {
-        if (isNaN(new Date(currentDeadline).getTime())) {
-          const error = new Error(
-            "Please provide a valid task deadline"
-          );
-          error.statusCode = 400;
-          throw error;
-        }
-
-        if (new Date(currentDeadline) < new Date(task.originalDeadline)) {
-          const error = new Error(
-            "Current deadline cannot be earlier than the original deadline"
-          );
-          error.statusCode = 400;
-          throw error;
-        }
-
-        updates.currentDeadline = currentDeadline;
       }
 
       if (assignedTo !== undefined) {
@@ -533,71 +492,33 @@ const updateTask = async (req, res, next) => {
 
       if (Object.keys(updates).length === 0) {
         const error = new Error(
-          "At least one task field must be provided"
+          "No editable task details were provided"
         );
         error.statusCode = 400;
         throw error;
       }
 
       const oldAssignedTo = task.assignedTo?.toString();
-      const oldStatus = task.status;
-      const oldDeadline = task.currentDeadline;
-
-      if (status !== undefined && oldStatus !== status) {
-        updates.completedAt =
-          status === "Completed" ? new Date() : null;
-      }
 
       Object.assign(task, updates);
       await task.save({ session });
-
-      const logs = [];
-
-      if (status !== undefined && oldStatus !== status) {
-        logs.push({
-          projectId: task.projectId,
-          taskId: task._id,
-          performedBy: req.user.id,
-          activityType: "Task Status Updated",
-          description: `Task "${task.title}" status changed from ${oldStatus} to ${status}`,
-          oldValue: oldStatus,
-          newValue: status,
-        });
-      }
 
       if (
         assignedTo !== undefined &&
         oldAssignedTo !== task.assignedTo?.toString()
       ) {
-        logs.push({
-          projectId: task.projectId,
-          taskId: task._id,
-          performedBy: req.user.id,
-          activityType: "Task Reassigned",
-          description: `Task "${task.title}" was reassigned`,
-          oldValue: oldAssignedTo || null,
-          newValue: task.assignedTo || null,
-        });
-      }
-
-      if (
-        currentDeadline !== undefined &&
-        new Date(oldDeadline).getTime() !==
-          new Date(task.currentDeadline).getTime()
-      ) {
-        logs.push({
-          projectId: task.projectId,
-          taskId: task._id,
-          performedBy: req.user.id,
-          activityType: "Task Deadline Updated",
-          description: `Task "${task.title}" deadline was changed`,
-          oldValue: oldDeadline,
-          newValue: task.currentDeadline,
-        });
-      }
-
-      if (logs.length > 0) {
-        await activityLogModel.create(logs, { session });
+        await activityLogModel.create(
+          [{
+            projectId: task.projectId,
+            taskId: task._id,
+            performedBy: req.user.id,
+            activityType: "Task Reassigned",
+            description: `Task "${task.title}" was reassigned`,
+            oldValue: oldAssignedTo || null,
+            newValue: task.assignedTo || null,
+          }],
+          { session }
+        );
       }
 
       updatedTask = await taskModel
