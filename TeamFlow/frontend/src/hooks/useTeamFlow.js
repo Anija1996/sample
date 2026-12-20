@@ -1,4 +1,3 @@
-
 import { useCallback, useEffect, useState } from "react";
 import { useAuth } from "./useAuth";
 
@@ -23,6 +22,7 @@ import {
   getTasks,
   createTask,
   updateTask,
+  updateTaskStatus as updateTaskStatusRequest,
   deleteTask,
   getTaskComments,
   addTaskComment,
@@ -248,7 +248,7 @@ function useTeamFlow() {
     setError("");
 
     try {
-      await updateTask(id, { status }, token);
+      await updateTaskStatusRequest(id, status, token);
       await loadWorkspace();
     } catch (err) {
       setError(err.message || "Unable to update task status.");

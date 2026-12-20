@@ -1,4 +1,3 @@
-
 const express = require("express");
 
 const protect = require("../middleware/authMiddleware");
@@ -9,6 +8,7 @@ const {
   getTasks,
   getTaskById,
   updateTask,
+  updateTaskStatus,
   deleteTask,
 } = require("../controllers/taskController");
 
@@ -24,6 +24,12 @@ router.post(
 
 router.get("/", getTasks);
 router.get("/:id", getTaskById);
+
+router.patch(
+  "/:id/status",
+  authorizeRoles("Team Member"),
+  updateTaskStatus
+);
 
 router.put("/:id", updateTask);
 

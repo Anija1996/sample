@@ -4,6 +4,8 @@ import { Pencil, LockKeyhole, Save, X } from "lucide-react";
 import { useNavigate } from "react-router-dom";
 import Field from "../components/common/Field";
 
+const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
+
 function ProfilePage({ user, onUpdateProfile }) {
   const navigate = useNavigate();
 
@@ -31,10 +33,18 @@ function ProfilePage({ user, onUpdateProfile }) {
   const handleChange = (event) => {
     const { name, value } = event.target;
 
+    const updatedValue =
+      name === "phone"
+        ? value.replace(/\D/g, "").slice(0, 10)
+        : value;
+
     setProfile((previous) => ({
       ...previous,
-      [name]: value,
+      [name]: updatedValue,
     }));
+
+    setError("");
+    setMessage("");
   };
 
   const handleSave = async (event) => {
@@ -42,8 +52,22 @@ function ProfilePage({ user, onUpdateProfile }) {
     setError("");
     setMessage("");
 
-    if (!profile.name.trim() || !profile.email.trim()) {
+    const name = profile.name.trim();
+    const email = profile.email.trim().toLowerCase();
+    const phone = profile.phone.trim();
+
+    if (!name || !email) {
       setError("Name and email are required.");
+      return;
+    }
+
+    if (!EMAIL_REGEX.test(email)) {
+      setError("Please enter a valid email address.");
+      return;
+    }
+
+    if (!/^\d{10}$/.test(phone)) {
+      setError("Phone number must contain exactly 10 digits.");
       return;
     }
 
@@ -56,9 +80,9 @@ function ProfilePage({ user, onUpdateProfile }) {
 
     try {
       await onUpdateProfile({
-        name: profile.name.trim(),
-        email: profile.email.trim(),
-        phone: profile.phone.trim(),
+        name,
+        email,
+        phone,
         designation: profile.designation.trim(),
       });
 
@@ -150,21 +174,52 @@ function ProfilePage({ user, onUpdateProfile }) {
           <div className="profile-details-grid">
             {profileFields.map((field) => (
               <div className="profile-detail-item" key={field.name}>
-                <label>{field.label}</label>
+                <label htmlFor={`profile-${field.name}`}>
+                  {field.label}
+                </label>
 
                 {editing ? (
                   <Field
                     name={field.name}
-                    type={field.name === "email" ? "email" : "text"}
+                    type={
+                      field.name === "email"
+                        ? "email"
+                        : field.name === "phone"
+                          ? "tel"
+                          : "text"
+                    }
                     value={profile[field.name]}
                     onChange={handleChange}
+                    placeholder={
+                      field.name === "phone"
+                        ? "Enter 10-digit phone number"
+                        : `Enter ${field.label.toLowerCase()}`
+                    }
                     required={
-                      field.name === "name" ||
+                      ["name", "email", "phone"].includes(field.name)
+                    }
+                    maxLength={
+                      field.name === "phone" ? 10 : undefined
+                    }
+                    inputMode={
+                      field.name === "phone" ? "numeric" : undefined
+                    }
+                    autoComplete={
                       field.name === "email"
+                        ? "email"
+                        : field.name === "phone"
+                          ? "tel"
+                          : "off"
                     }
                   />
                 ) : (
                   <strong>{profile[field.name] || "—"}</strong>
+                )}
+
+                {editing && field.name === "phone" && (
+                  <small className="profile-field-hint">
+                    {profile.phone.length}/10 digits
+                  </small>
                 )}
               </div>
             ))}
@@ -176,11 +231,15 @@ function ProfilePage({ user, onUpdateProfile }) {
           </div>
 
           {error && (
-            <p className="form-error" role="alert">{error}</p>
+            <p className="form-error" role="alert">
+              {error}
+            </p>
           )}
 
           {message && (
-            <p className="form-success" role="status">{message}</p>
+            <p className="form-success" role="status">
+              {message}
+            </p>
           )}
 
           {editing && (

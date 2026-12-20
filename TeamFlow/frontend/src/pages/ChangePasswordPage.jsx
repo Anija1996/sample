@@ -1,7 +1,7 @@
 
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import { useNavigate } from "react-router-dom";
-import { LockKeyhole, ArrowLeft } from "lucide-react";
+import { LockKeyhole, ArrowLeft, Check, X } from "lucide-react";
 import Field from "../components/common/Field";
 
 function ChangePasswordPage({ onChangePassword }) {
@@ -17,6 +17,29 @@ function ChangePasswordPage({ onChangePassword }) {
   const [error, setError] = useState("");
   const [message, setMessage] = useState("");
 
+  const passwordChecks = useMemo(() => {
+    const password = passwordForm.newPassword;
+
+    return {
+      length: password.length >= 8,
+      uppercase: /[A-Z]/.test(password),
+      lowercase: /[a-z]/.test(password),
+      number: /[0-9]/.test(password),
+      special: /[^A-Za-z0-9]/.test(password),
+    };
+  }, [passwordForm.newPassword]);
+
+  const passedChecks = Object.values(passwordChecks).filter(Boolean).length;
+  const isStrongPassword = passedChecks === 5;
+
+  const strengthLabel = (() => {
+    if (!passwordForm.newPassword) return "Not entered";
+    if (passedChecks <= 2) return "Weak";
+    if (passedChecks === 3) return "Fair";
+    if (passedChecks === 4) return "Good";
+    return "Strong";
+  })();
+
   const handleChange = (event) => {
     const { name, value } = event.target;
 
@@ -24,6 +47,9 @@ function ChangePasswordPage({ onChangePassword }) {
       ...previous,
       [name]: value,
     }));
+
+    setError("");
+    setMessage("");
   };
 
   const handleSubmit = async (event) => {
@@ -36,17 +62,26 @@ function ChangePasswordPage({ onChangePassword }) {
       return;
     }
 
-    if (passwordForm.newPassword.length < 8) {
-      setError("New password must contain at least 8 characters.");
+    if (!passwordForm.currentPassword) {
+      setError("Please enter your current password.");
       return;
     }
 
-    if (passwordForm.newPassword !== passwordForm.confirmPassword) {
+    if (!isStrongPassword) {
+      setError("Please satisfy all password strength requirements.");
+      return;
+    }
+
+    if (
+      passwordForm.newPassword !== passwordForm.confirmPassword
+    ) {
       setError("New password and confirmation do not match.");
       return;
     }
 
-    if (passwordForm.currentPassword === passwordForm.newPassword) {
+    if (
+      passwordForm.currentPassword === passwordForm.newPassword
+    ) {
       setError("New password must be different from your current password.");
       return;
     }
@@ -73,6 +108,23 @@ function ChangePasswordPage({ onChangePassword }) {
     }
   };
 
+  const strengthColor =
+    passedChecks <= 2
+      ? "weak"
+      : passedChecks === 3
+        ? "fair"
+        : passedChecks === 4
+          ? "good"
+          : "strong";
+
+  const requirements = [
+    { key: "length", label: "At least 8 characters" },
+    { key: "uppercase", label: "One uppercase letter (A–Z)" },
+    { key: "lowercase", label: "One lowercase letter (a–z)" },
+    { key: "number", label: "One number (0–9)" },
+    { key: "special", label: "One special character (!@#$ etc.)" },
+  ];
+
   return (
     <div className="page-container change-password-page">
       <div className="page-heading">
@@ -90,7 +142,7 @@ function ChangePasswordPage({ onChangePassword }) {
 
           <div>
             <h2>Account Security</h2>
-            <p>Create a new password for your account.</p>
+            <p>Create a strong new password for your account.</p>
           </div>
         </div>
 
@@ -102,6 +154,7 @@ function ChangePasswordPage({ onChangePassword }) {
             value={passwordForm.currentPassword}
             onChange={handleChange}
             placeholder="Enter your current password"
+            autoComplete="current-password"
             required
           />
 
@@ -112,8 +165,53 @@ function ChangePasswordPage({ onChangePassword }) {
             value={passwordForm.newPassword}
             onChange={handleChange}
             placeholder="Enter your new password"
+            autoComplete="new-password"
             required
           />
+
+          {passwordForm.newPassword && (
+            <div className="password-strength-panel">
+              <div className="password-strength-heading">
+                <span>Password Strength</span>
+                <strong className={`strength-label ${strengthColor}`}>
+                  {strengthLabel}
+                </strong>
+              </div>
+
+              <div className="password-strength-meter">
+                {[1, 2, 3, 4, 5].map((step) => (
+                  <span
+                    key={step}
+                    className={
+                      step <= passedChecks
+                        ? `strength-segment ${strengthColor}`
+                        : "strength-segment"
+                    }
+                  />
+                ))}
+              </div>
+
+              <div className="password-requirements">
+                {requirements.map((requirement) => {
+                  const passed = passwordChecks[requirement.key];
+
+                  return (
+                    <div
+                      key={requirement.key}
+                      className={passed ? "requirement-passed" : ""}
+                    >
+                      {passed ? (
+                        <Check size={15} />
+                      ) : (
+                        <X size={15} />
+                      )}
+                      <span>{requirement.label}</span>
+                    </div>
+                  );
+                })}
+              </div>
+            </div>
+          )}
 
           <Field
             label="Confirm New Password"
@@ -122,12 +220,23 @@ function ChangePasswordPage({ onChangePassword }) {
             value={passwordForm.confirmPassword}
             onChange={handleChange}
             placeholder="Re-enter your new password"
+            autoComplete="new-password"
             required
           />
 
-          <p className="change-password-hint">
-            Your new password must contain at least 8 characters.
-          </p>
+          {passwordForm.confirmPassword && (
+            <p
+              className={
+                passwordForm.newPassword === passwordForm.confirmPassword
+                  ? "password-match-success"
+                  : "password-match-error"
+              }
+            >
+              {passwordForm.newPassword === passwordForm.confirmPassword
+                ? "Passwords match."
+                : "Passwords do not match."}
+            </p>
+          )}
 
           {error && (
             <p className="form-error" role="alert">
@@ -145,17 +254,23 @@ function ChangePasswordPage({ onChangePassword }) {
             <button
               type="button"
               className="btn btn-secondary"
-              onClick={() => navigate("/settings")}
+              onClick={() => navigate("/profile")}
               disabled={loading}
             >
               <ArrowLeft size={16} />
-              Back to Settings
+              Back to Profile
             </button>
 
             <button
               type="submit"
               className="btn btn-primary"
-              disabled={loading}
+              disabled={
+                loading ||
+                !isStrongPassword ||
+                !passwordForm.currentPassword ||
+                passwordForm.newPassword !== passwordForm.confirmPassword ||
+                !passwordForm.confirmPassword
+              }
             >
               {loading ? "Updating..." : "Change Password"}
             </button>

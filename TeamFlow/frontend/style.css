@@ -10443,3 +10443,662 @@ body,
 .user-management-page .user-data-table td:last-child .btn {
   margin: 0 auto;
 }
+
+/* =========================================
+   TEAMFLOW SHARED BEIGE THEME
+========================================= */
+
+/* Page backgrounds */
+.dashboard-page,
+.projects-page,
+.tasks-page,
+.user-management-page,
+.team-page,
+.activity-page,
+.profile-page,
+.settings-page,
+.project-details-page,
+.change-password-page {
+  background: #e9e1d4;
+  color: #29251f;
+  border-radius: 12px;
+}
+
+/* Common cards and content panels */
+.dashboard-page .stat-card,
+.dashboard-page .dashboard-section,
+.user-management-page .user-summary-card,
+.user-management-page .user-table-section,
+.user-management-page .user-mobile-card,
+.tasks-page .kanban-column,
+.tasks-page .kanban-task-card,
+.team-page .team-summary > *,
+.team-page .member-card,
+.activity-page .activity-summary > div,
+.activity-page .activity-timeline,
+.profile-page .profile-card,
+.profile-page .content-section,
+.settings-page .settings-profile-card,
+.settings-page .content-section,
+.project-details-page .project-details-hero,
+.project-details-page .information-card,
+.project-details-page .project-task-overview > div,
+.project-details-page .project-details-section,
+.change-password-card {
+  background: #f5efe5;
+  border: 1px solid #d8cdbd;
+  border-radius: 14px;
+  box-shadow: 0 4px 12px rgba(45, 35, 20, 0.06);
+}
+
+/* Common headings */
+.dashboard-page h1,
+.dashboard-page h2,
+.projects-page h1,
+.tasks-page h1,
+.user-management-page h1,
+.team-page h1,
+.activity-page h1,
+.profile-page h1,
+.settings-page h1,
+.project-details-page h1 {
+  color: #29251f;
+}
+
+/* Common supporting text */
+.dashboard-page p,
+.projects-page p,
+.tasks-page p,
+.user-management-page p,
+.team-page p,
+.activity-page p,
+.profile-page p,
+.settings-page p,
+.project-details-page p {
+  color: #817564;
+}
+
+/* Search fields and form controls */
+.dashboard-page input,
+.projects-page input,
+.tasks-page input,
+.user-management-page input,
+.team-page input,
+.activity-page input,
+.profile-page input,
+.settings-page input,
+.project-details-page input,
+.tasks-page select,
+.user-management-page select,
+.settings-page select {
+  background-color: #fffaf2;
+  border-color: #d8cdbd;
+  color: #29251f;
+}
+
+.dashboard-page input::placeholder,
+.projects-page input::placeholder,
+.tasks-page input::placeholder,
+.user-management-page input::placeholder,
+.team-page input::placeholder,
+.activity-page input::placeholder,
+.profile-page input::placeholder,
+.settings-page input::placeholder {
+  color: #a09687;
+}
+
+/* Tables */
+.user-management-page table,
+.dashboard-page table,
+.project-details-page table {
+  color: #494237;
+}
+
+.user-management-page th,
+.dashboard-page th,
+.project-details-page th {
+  background: #eee5d8;
+  color: #665b4c;
+  border-color: #d8cdbd;
+}
+
+.user-management-page td,
+.dashboard-page td,
+.project-details-page td {
+  border-color: #e3d9cb;
+}
+
+/* Accent buttons */
+.dashboard-page .btn-primary,
+.projects-page .btn-primary,
+.tasks-page .btn-primary,
+.user-management-page .btn-primary,
+.team-page .btn-primary,
+.activity-page .btn-primary,
+.profile-page .btn-primary,
+.settings-page .btn-primary,
+.project-details-page .btn-primary {
+  background: #a36b32;
+  border-color: #a36b32;
+  color: #ffffff;
+}
+
+.dashboard-page .btn-primary:hover,
+.projects-page .btn-primary:hover,
+.tasks-page .btn-primary:hover,
+.user-management-page .btn-primary:hover,
+.team-page .btn-primary:hover,
+.activity-page .btn-primary:hover,
+.profile-page .btn-primary:hover,
+.settings-page .btn-primary:hover,
+.project-details-page .btn-primary:hover {
+  background: #875426;
+  border-color: #875426;
+}
+
+/* Modal surfaces */
+.modal-content {
+  background: #f5efe5;
+  border: 1px solid #d8cdbd;
+  color: #29251f;
+}
+
+/* Mobile page backgrounds */
+@media (max-width: 760px) {
+  .dashboard-page,
+  .projects-page,
+  .tasks-page,
+  .user-management-page,
+  .team-page,
+  .activity-page,
+  .profile-page,
+  .settings-page,
+  .project-details-page,
+  .change-password-page {
+    border-radius: 10px;
+  }
+}
+
+/* Match User Management outer spacing with Projects page */
+.user-management-page {
+  background: #e9e1d4;
+  min-height: 100%;
+  border-radius: 12px;
+  padding: 26px;
+}
+
+@media (max-width: 760px) {
+  .user-management-page {
+    padding: 16px;
+  }
+}
+
+/* Match Project Details outer spacing with Projects page */
+.project-details-page {
+  background: #e9e1d4;
+  min-height: 100%;
+  border-radius: 12px;
+  padding: 26px;
+}
+
+@media (max-width: 760px) {
+  .project-details-page {
+    padding: 16px;
+  }
+}
+
+.task-status-update {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+  margin-top: 16px;
+  padding-top: 12px;
+  border-top: 1px solid #d8cdbd;
+}
+
+.task-status-update label {
+  color: #665b4c;
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.task-status-update .form-select {
+  width: 100%;
+  min-height: 38px;
+  padding: 8px 12px;
+  background-color: #fffaf2;
+  border: 1px solid #d8cdbd;
+  border-radius: 8px;
+  color: #29251f;
+}
+
+.task-status-update .form-select:disabled {
+  opacity: 0.65;
+  cursor: wait;
+}
+
+.task-status-saving {
+  color: #817564;
+  font-size: 12px;
+}
+
+/* Activity Page Outer Spacing */
+.activity-page {
+  background: #e9e1d4;
+  min-height: 100%;
+  border-radius: 12px;
+  padding: 26px;
+}
+
+@media (max-width: 760px) {
+  .activity-page {
+    padding: 16px;
+  }
+}
+
+
+/* =========================================
+   ACTIVITY PAGE FILTERS
+========================================= */
+
+.activity-page .activity-filters {
+  display: grid;
+  grid-template-columns:
+    minmax(220px, 1.5fr)
+    minmax(150px, 0.9fr)
+    minmax(170px, 1fr)
+    minmax(140px, 0.8fr)
+    auto;
+  gap: 14px;
+  align-items: end;
+  padding: 16px;
+  margin-bottom: 20px;
+  background: #f5efe5;
+  border: 1px solid #d8cdbd;
+  border-radius: 14px;
+  box-shadow: 0 4px 12px rgba(45, 35, 20, 0.05);
+}
+
+.activity-page .activity-filter-search,
+.activity-page .activity-filter-field {
+  min-width: 0;
+}
+
+.activity-page .activity-filter-search label,
+.activity-page .activity-filter-field label {
+  display: block;
+  margin-bottom: 7px;
+  color: #817564;
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.activity-page .activity-filter-search .teamflow-search {
+  width: 100%;
+  min-height: 44px;
+  background: #fffaf2;
+  border: 1px solid #d8cdbd;
+  border-radius: 9px;
+}
+
+.activity-page .activity-filter-search .search-input {
+  width: 100%;
+  min-height: 42px;
+  background: transparent;
+  color: #29251f;
+}
+
+.activity-page .activity-filter-search .search-input::placeholder {
+  color: #a09687;
+}
+
+.activity-page .activity-filter-search .teamflow-search-icon {
+  color: #96816a;
+}
+
+.activity-page .activity-filter-field .form-select {
+  width: 100%;
+  min-height: 44px;
+  padding: 9px 12px;
+  background-color: #fffaf2;
+  border: 1px solid #d8cdbd;
+  border-radius: 9px;
+  color: #494237;
+  font-size: 13px;
+}
+
+.activity-page .activity-filter-field .form-select:focus {
+  border-color: #b48755;
+  outline: none;
+  box-shadow: 0 0 0 3px rgba(180, 135, 85, 0.12);
+}
+
+.activity-page .activity-clear-filters {
+  min-height: 44px;
+  padding: 0 16px;
+  border: 1px solid #d8cdbd;
+  border-radius: 9px;
+  background: #fffaf2;
+  color: #765b3e;
+  font-size: 13px;
+  font-weight: 600;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: background 0.2s ease;
+}
+
+.activity-page .activity-clear-filters:hover:not(:disabled) {
+  background: #eee3d2;
+}
+
+.activity-page .activity-clear-filters:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+@media (max-width: 1050px) {
+  .activity-page .activity-filters {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .activity-page .activity-filter-search {
+    grid-column: 1 / -1;
+  }
+
+  .activity-page .activity-clear-filters {
+    grid-column: 1 / -1;
+  }
+}
+
+@media (max-width: 600px) {
+  .activity-page .activity-filters {
+    grid-template-columns: 1fr;
+    gap: 13px;
+    padding: 14px;
+  }
+
+  .activity-page .activity-filter-search,
+  .activity-page .activity-clear-filters {
+    grid-column: auto;
+  }
+
+  .activity-page .activity-clear-filters {
+    width: 100%;
+  }
+}
+
+
+/* =========================================
+   PROFILE AND CHANGE PASSWORD PAGE SPACING
+========================================= */
+
+.profile-page,
+.change-password-page {
+  width: 100%;
+  max-width: none;
+  min-height: 100%;
+  margin: 0;
+  padding: 26px;
+  box-sizing: border-box;
+  background: #e9e1d4;
+  border-radius: 12px;
+}
+
+/* Keep profile card within a comfortable width */
+.profile-page .profile-card {
+  width: 100%;
+  max-width: 1000px;
+}
+
+/* Keep password form within a comfortable width */
+.change-password-page .change-password-card {
+  width: 100%;
+  max-width: 900px;
+}
+
+@media (max-width: 760px) {
+  .profile-page,
+  .change-password-page {
+    padding: 16px;
+  }
+}
+
+
+/* =========================================
+   TEAMFLOW PROFILE, PASSWORD AND TEAM SPACING
+========================================= */
+
+/* Consistent outer page spacing */
+
+.profile-page,
+.change-password-page,
+.team-page {
+  width: 100%;
+  max-width: none;
+  min-height: 100%;
+  margin: 0;
+  padding: 26px;
+  box-sizing: border-box;
+  background: #e9e1d4;
+  border-radius: 12px;
+}
+
+/* Profile and password content widths */
+
+.profile-page .profile-card {
+  width: 100%;
+  max-width: 1000px;
+}
+
+.change-password-page .change-password-card {
+  width: 100%;
+  max-width: 900px;
+}
+
+/* Profile field hint */
+
+.profile-field-hint {
+  display: block;
+  margin-top: 5px;
+  color: #817564;
+  font-size: 11px;
+}
+
+/* Password strength panel */
+
+.change-password-page .password-strength-panel {
+  margin: -5px 0 8px;
+  padding: 17px;
+  background: #f5efe5;
+  border: 1px solid #e3d7c7;
+  border-radius: 12px;
+}
+
+.password-strength-heading {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 12px;
+  color: #514638;
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.strength-label {
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.strength-label.weak {
+  color: #bd4545;
+}
+
+.strength-label.fair {
+  color: #b47b2e;
+}
+
+.strength-label.good {
+  color: #477c50;
+}
+
+.strength-label.strong {
+  color: #287345;
+}
+
+.password-strength-meter {
+  display: flex;
+  gap: 6px;
+  margin-bottom: 16px;
+}
+
+.strength-segment {
+  flex: 1;
+  height: 6px;
+  border-radius: 10px;
+  background: #ded5c8;
+}
+
+.strength-segment.weak {
+  background: #c94c4c;
+}
+
+.strength-segment.fair {
+  background: #d49a3b;
+}
+
+.strength-segment.good {
+  background: #83a45a;
+}
+
+.strength-segment.strong {
+  background: #368454;
+}
+
+.password-requirements {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px 14px;
+}
+
+.password-requirements > div {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  color: #a15b51;
+  font-size: 12px;
+}
+
+.password-requirements > div svg {
+  flex-shrink: 0;
+}
+
+.password-requirements > div.requirement-passed {
+  color: #34794c;
+}
+
+.password-match-success,
+.password-match-error {
+  margin: -8px 0 4px;
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.password-match-success {
+  color: #34794c;
+}
+
+.password-match-error {
+  color: #b33e3e;
+}
+
+/* Password form buttons */
+
+.change-password-page .change-password-actions {
+  justify-content: space-between;
+  flex-wrap: wrap;
+}
+
+/* Team page search width */
+
+.team-page .team-search {
+  width: 100%;
+  max-width: 520px;
+}
+
+/* Mobile spacing */
+
+@media (max-width: 760px) {
+  .profile-page,
+  .change-password-page,
+  .team-page {
+    padding: 16px;
+  }
+}
+
+@media (max-width: 600px) {
+  .password-requirements {
+    grid-template-columns: 1fr;
+  }
+
+  .change-password-page .change-password-actions {
+    flex-direction: column-reverse;
+    align-items: stretch;
+  }
+
+  .change-password-page .change-password-actions button {
+    width: 100%;
+  }
+}
+
+
+.workload-task-breakdown {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px;
+  margin-top: 16px;
+  padding-top: 14px;
+  border-top: 1px solid #d8cdbd;
+}
+
+.workload-task-stat {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  color: #817564;
+  font-size: 12px;
+}
+
+.workload-task-stat strong {
+  margin-left: auto;
+  color: #29251f;
+  font-size: 13px;
+}
+
+.workload-status-dot {
+  width: 8px;
+  height: 8px;
+  flex-shrink: 0;
+  border-radius: 50%;
+}
+
+.workload-status-dot.completed-dot {
+  background: #5b9270;
+}
+
+.workload-status-dot.progress-dot {
+  background: #a36b32;
+}
+
+.workload-status-dot.pending-dot {
+  background: #a69b8a;
+}
+
+@media (max-width: 600px) {
+  .workload-task-breakdown {
+    grid-template-columns: 1fr;
+    gap: 9px;
+  }
+}
+

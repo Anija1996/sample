@@ -53,6 +53,9 @@ function KanbanTaskCard({
   task,
   projects,
   canManage,
+  canUpdateStatus,
+  statusUpdating,
+  onStatusChange,
   onEdit,
   onDelete,
   onComments,
@@ -125,6 +128,36 @@ function KanbanTaskCard({
         </div>
       </div>
 
+      {canUpdateStatus && (
+        <div className="kanban-status-control">
+          <label htmlFor={`task-status-${getId(task)}`}>
+            Change Status
+          </label>
+
+          <select
+            id={`task-status-${getId(task)}`}
+            className="form-select"
+            value={task.status || "Not Started"}
+            disabled={statusUpdating}
+            onChange={(event) =>
+              onStatusChange(getId(task), event.target.value)
+            }
+          >
+            {TASK_STATUSES.map((status) => (
+              <option key={status} value={status}>
+                {status}
+              </option>
+            ))}
+          </select>
+
+          {statusUpdating && (
+            <small className="task-status-saving">
+              Updating status...
+            </small>
+          )}
+        </div>
+      )}
+
       <div className="kanban-task-actions">
         <button
           type="button"
@@ -166,6 +199,8 @@ function TasksPage({
   onEdit,
   onDelete,
   canManage = false,
+  canUpdateStatus = false,
+  onStatusChange,
   canComment = false,
   onLoadComments,
   comments = [],
@@ -186,6 +221,8 @@ function TasksPage({
 
   const [saving, setSaving] = useState(false);
   const [deleting, setDeleting] = useState(false);
+  const [statusUpdatingTaskId, setStatusUpdatingTaskId] =
+    useState(null);
   const [error, setError] = useState("");
 
   const filteredTasks = useMemo(() => {
@@ -355,6 +392,22 @@ function TasksPage({
       setError(err.message || "Unable to save task.");
     } finally {
       setSaving(false);
+    }
+  };
+
+  const handleStatusChange = async (taskId, status) => {
+    if (!canUpdateStatus || !onStatusChange) return;
+    if (statusUpdatingTaskId) return;
+
+    setError("");
+    setStatusUpdatingTaskId(taskId);
+
+    try {
+      await onStatusChange(taskId, status);
+    } catch (err) {
+      setError(err.message || "Unable to update task status.");
+    } finally {
+      setStatusUpdatingTaskId(null);
     }
   };
 
@@ -535,6 +588,11 @@ function TasksPage({
                       task={task}
                       projects={projects}
                       canManage={canManage}
+                      canUpdateStatus={canUpdateStatus}
+                      statusUpdating={
+                        statusUpdatingTaskId === getId(task)
+                      }
+                      onStatusChange={handleStatusChange}
                       onEdit={openEdit}
                       onDelete={requestDelete}
                       onComments={openComments}

@@ -13,6 +13,16 @@ function ProjectWorkload({ projects = [], tasks = [] }) {
       (task) => task.status === "Completed"
     ).length;
 
+    const inProgress = projectTasks.filter(
+      (task) => task.status === "In Progress"
+    ).length;
+
+    const pending = projectTasks.filter(
+      (task) =>
+        task.status === "Not Started" ||
+        task.status === "To Do"
+    ).length;
+
     const percentage = projectTasks.length
       ? Math.round((completed / projectTasks.length) * 100)
       : 0;
@@ -20,6 +30,9 @@ function ProjectWorkload({ projects = [], tasks = [] }) {
     return {
       ...project,
       taskCount: projectTasks.length,
+      completed,
+      inProgress,
+      pending,
       percentage,
     };
   });
@@ -54,8 +67,28 @@ function ProjectWorkload({ projects = [], tasks = [] }) {
               </div>
 
               <div className="workload-footer">
-                <span>{project.status}</span>
-                <strong>{project.percentage}%</strong>
+                <span>{project.percentage}% completed</span>
+                <strong>{project.status}</strong>
+              </div>
+
+              <div className="workload-task-breakdown">
+                <div className="workload-task-stat">
+                  <span className="workload-status-dot completed-dot" />
+                  <span>Completed</span>
+                  <strong>{project.completed}</strong>
+                </div>
+
+                <div className="workload-task-stat">
+                  <span className="workload-status-dot progress-dot" />
+                  <span>In Progress</span>
+                  <strong>{project.inProgress}</strong>
+                </div>
+
+                <div className="workload-task-stat">
+                  <span className="workload-status-dot pending-dot" />
+                  <span>Pending</span>
+                  <strong>{project.pending}</strong>
+                </div>
               </div>
             </div>
           ))}

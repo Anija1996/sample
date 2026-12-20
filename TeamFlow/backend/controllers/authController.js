@@ -6,6 +6,20 @@ const PasswordResetToken = require("../models/passwordResetTokenModel");
 const createAuthToken = require("../utils/createAuthToken");
 const { sendPasswordResetEmail } = require("../utils/mailer");
 
+const isStrongPassword = (password) => {
+  return (
+    typeof password === "string" &&
+    password.length >= 8 &&
+    /[A-Z]/.test(password) &&
+    /[a-z]/.test(password) &&
+    /[0-9]/.test(password) &&
+    /[^A-Za-z0-9]/.test(password)
+  );
+};
+
+const passwordErrorMessage =
+  "Password must contain at least 8 characters, one uppercase letter, one lowercase letter, one number and one special character.";
+
 const login = async (req, res, next) => {
   try {
     const { email, password } = req.body;
@@ -84,13 +98,11 @@ const changePassword = async (req, res, next) => {
     if (
       typeof currentPassword !== "string" ||
       !currentPassword ||
-      typeof newPassword !== "string" ||
-      newPassword.length < 8
+      !isStrongPassword(newPassword)
     ) {
       return res.status(400).json({
         success: false,
-        message:
-          "Please provide your current password and a new password of at least 8 characters",
+        message: passwordErrorMessage,
       });
     }
 
@@ -195,13 +207,11 @@ const resetPassword = async (req, res, next) => {
     if (
       typeof token !== "string" ||
       !token ||
-      typeof password !== "string" ||
-      password.length < 8
+      !isStrongPassword(password)
     ) {
       return res.status(400).json({
         success: false,
-        message:
-          "Please provide a valid reset token and a password of at least 8 characters",
+        message: passwordErrorMessage,
       });
     }
 

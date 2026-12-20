@@ -1,4 +1,3 @@
-
 import { apiRequest } from "./api";
 
 export const getTasks = (token) =>
@@ -19,6 +18,13 @@ export const updateTask = (taskId, data, token) =>
     method: "PUT",
     token,
     body: JSON.stringify(data),
+  });
+
+export const updateTaskStatus = (taskId, status, token) =>
+  apiRequest(`/api/tasks/${taskId}/status`, {
+    method: "PATCH",
+    token,
+    body: JSON.stringify({ status }),
   });
 
 export const deleteTask = (taskId, token) =>

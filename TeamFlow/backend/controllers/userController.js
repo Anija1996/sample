@@ -7,6 +7,10 @@ const projectModel = require("../models/projectModel");
 const taskModel = require("../models/taskModel");
 const activityLogModel = require("../models/activityLogModel");
 
+const isValidEmail = (email) => {
+  return /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email);
+};
+
 const createUser = async (req, res, next) => {
   try {
     const { name, email, password, phone, role, designation } = req.body;
@@ -22,6 +26,15 @@ const createUser = async (req, res, next) => {
       return res.status(400).json({
         success: false,
         message: "Please provide valid user details and role",
+      });
+    }
+
+    const normalizedEmail = email.trim().toLowerCase();
+
+    if (!isValidEmail(normalizedEmail)) {
+      return res.status(400).json({
+        success: false,
+        message: "Please enter a valid email address.",
       });
     }
 
@@ -62,8 +75,6 @@ const createUser = async (req, res, next) => {
         message: "Please provide valid designation details",
       });
     }
-
-    const normalizedEmail = email.trim().toLowerCase();
 
     const existingUser = await userModel.findOne({
       email: normalizedEmail,
@@ -111,6 +122,13 @@ const createUser = async (req, res, next) => {
       },
     });
   } catch (error) {
+    if (error.code === 11000 && error.keyPattern?.email) {
+      return res.status(400).json({
+        success: false,
+        message: "Email already exists",
+      });
+    }
+
     if (error.code === 11000 && error.keyPattern?.phone) {
       return res.status(400).json({
         success: false,
@@ -232,11 +250,18 @@ const updateMyProfile = async (req, res, next) => {
       ) {
         return res.status(400).json({
           success: false,
-          message: "Please provide a valid email",
+          message: "Please provide a valid email address.",
         });
       }
 
       updateData.email = updateData.email.trim().toLowerCase();
+
+      if (!isValidEmail(updateData.email)) {
+        return res.status(400).json({
+          success: false,
+          message: "Please enter a valid email address.",
+        });
+      }
 
       const existingUser = await userModel.findOne({
         email: updateData.email,
@@ -314,6 +339,13 @@ const updateMyProfile = async (req, res, next) => {
       data: updatedUser,
     });
   } catch (error) {
+    if (error.code === 11000 && error.keyPattern?.email) {
+      return res.status(400).json({
+        success: false,
+        message: "Email already exists",
+      });
+    }
+
     if (error.code === 11000 && error.keyPattern?.phone) {
       return res.status(400).json({
         success: false,

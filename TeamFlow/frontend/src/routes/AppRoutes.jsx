@@ -61,8 +61,7 @@ function getDashboardCards(user, data) {
   }).length;
 
   const activeProjects = projects.filter(
-    (project) =>
-      project.status === "In Progress" && project.isActive !== false
+  (project) => project.isActive !== false
   ).length;
 
   if (user?.role === "Admin") {

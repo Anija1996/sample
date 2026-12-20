@@ -1,4 +1,3 @@
-
 const mongoose = require("mongoose");
 const taskModel = require("../models/taskModel");
 const projectModel = require("../models/projectModel");
@@ -541,6 +540,137 @@ const updateTask = async (req, res, next) => {
   }
 };
 
+/* Team Member: update the status of their own assigned task only */
+const updateTaskStatus = async (req, res, next) => {
+  const session = await mongoose.startSession();
+
+  try {
+    let updatedTask;
+
+    await session.withTransaction(async () => {
+      if (req.user.role !== "Team Member") {
+        const error = new Error(
+          "Only Team Members can use this status update action"
+        );
+        error.statusCode = 403;
+        throw error;
+      }
+
+      if (!mongoose.Types.ObjectId.isValid(req.params.id)) {
+        const error = new Error("Invalid task ID");
+        error.statusCode = 400;
+        throw error;
+      }
+
+      const bodyFields = Object.keys(req.body || {});
+
+      if (
+        bodyFields.length !== 1 ||
+        bodyFields[0] !== "status"
+      ) {
+        const error = new Error(
+          "You can update only the task status"
+        );
+        error.statusCode = 400;
+        throw error;
+      }
+
+      const { status } = req.body;
+
+      if (
+        typeof status !== "string" ||
+        !TASK_STATUSES.includes(status)
+      ) {
+        const error = new Error("Please provide a valid task status");
+        error.statusCode = 400;
+        throw error;
+      }
+
+      const task = await taskModel.findOne({
+        _id: req.params.id,
+        isActive: true,
+      }).session(session);
+
+      if (!task) {
+        const error = new Error("Task not found");
+        error.statusCode = 404;
+        throw error;
+      }
+
+      if (task.assignedTo?.toString() !== req.user.id) {
+        const error = new Error(
+          "You can update only tasks assigned to you"
+        );
+        error.statusCode = 403;
+        throw error;
+      }
+
+      const { allowed, project } = await checkProjectAccess(
+        task.projectId,
+        req.user,
+        session
+      );
+
+      if (!allowed || !project?.isActive) {
+        const error = new Error(
+          "You no longer have access to this project"
+        );
+        error.statusCode = 403;
+        throw error;
+      }
+
+      const previousStatus = task.status;
+
+      if (previousStatus === status) {
+        updatedTask = await taskModel
+          .findById(task._id)
+          .session(session)
+          .populate("assignedTo", "-password")
+          .populate("createdBy", "-password")
+          .populate("projectId");
+
+        return;
+      }
+
+      task.status = status;
+      task.completedAt =
+        status === "Completed" ? new Date() : null;
+
+      await task.save({ session });
+
+      await activityLogModel.create(
+        [{
+          projectId: task.projectId,
+          taskId: task._id,
+          performedBy: req.user.id,
+          activityType: "Task Status Updated",
+          description: `Task "${task.title}" status changed from "${previousStatus}" to "${status}"`,
+          oldValue: previousStatus,
+          newValue: status,
+        }],
+        { session }
+      );
+
+      updatedTask = await taskModel
+        .findById(task._id)
+        .session(session)
+        .populate("assignedTo", "-password")
+        .populate("createdBy", "-password")
+        .populate("projectId");
+    });
+
+    res.status(200).json({
+      success: true,
+      data: updatedTask,
+      message: "Task status updated successfully",
+    });
+  } catch (error) {
+    next(error);
+  } finally {
+    await session.endSession();
+  }
+};
+
 const deleteTask = async (req, res, next) => {
   const session = await mongoose.startSession();
 
@@ -589,15 +719,13 @@ const deleteTask = async (req, res, next) => {
       await task.save({ session });
 
       await activityLogModel.create(
-        [
-          {
-            projectId: task.projectId,
-            taskId: task._id,
-            performedBy: req.user.id,
-            activityType: "Task Deleted",
-            description: `Task "${task.title}" was deleted`,
-          },
-        ],
+        [{
+          projectId: task.projectId,
+          taskId: task._id,
+          performedBy: req.user.id,
+          activityType: "Task Deleted",
+          description: `Task "${task.title}" was deleted`,
+        }],
         { session }
       );
     });
@@ -618,5 +746,6 @@ module.exports = {
   getTasks,
   getTaskById,
   updateTask,
+  updateTaskStatus,
   deleteTask,
 };
