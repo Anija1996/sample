@@ -76,20 +76,6 @@ function LoginPage() {
 
           <form className="form-stack" onSubmit={handleLogin}>
             <Field
-              label="Role"
-              name="role"
-              type="select"
-              value={form.role}
-              onChange={updateField}
-              options={[
-                "Admin",
-                "Project Manager",
-                "Team Member",
-              ]}
-              required
-            />
-
-            <Field
               label="Email Address"
               name="email"
               type="email"

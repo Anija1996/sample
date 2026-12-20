@@ -10,7 +10,6 @@ export function useLogin() {
   const { login } = useAuth();
 
   const [form, setForm] = useState({
-    role: "Team Member",
     email: "",
     password: "",
   });
@@ -49,11 +48,9 @@ export function useLogin() {
       });
 
       if (!result?.token || !result?.data) {
-        throw new Error("The server returned an invalid login response.");
-      }
-
-      if (result.data.role !== form.role) {
-        throw new Error("The selected role does not match this account.");
+        throw new Error(
+          "The server returned an invalid login response."
+        );
       }
 
       login({

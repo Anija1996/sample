@@ -17,7 +17,6 @@ const createUser = async (req, res, next) => {
       typeof email !== "string" ||
       !email.trim() ||
       typeof password !== "string" ||
-      password.length < 8 ||
       !["Project Manager", "Team Member"].includes(role)
     ) {
       return res.status(400).json({
@@ -27,12 +26,40 @@ const createUser = async (req, res, next) => {
     }
 
     if (
-      (phone !== undefined && typeof phone !== "string") ||
-      (designation !== undefined && typeof designation !== "string")
+      typeof phone !== "string" ||
+      !/^\d{10}$/.test(phone.trim())
     ) {
       return res.status(400).json({
         success: false,
-        message: "Please provide valid phone and designation details",
+        message: "Phone number must contain exactly 10 digits.",
+      });
+    }
+
+    const normalizedPhone = phone.trim();
+
+    const passwordChecks = {
+      length: password.length >= 8,
+      uppercase: /[A-Z]/.test(password),
+      lowercase: /[a-z]/.test(password),
+      number: /[0-9]/.test(password),
+      special: /[^A-Za-z0-9]/.test(password),
+    };
+
+    if (Object.values(passwordChecks).some((check) => !check)) {
+      return res.status(400).json({
+        success: false,
+        message:
+          "Password must contain at least 8 characters, one capital letter, one small letter, one number and one special character.",
+      });
+    }
+
+    if (
+      designation !== undefined &&
+      typeof designation !== "string"
+    ) {
+      return res.status(400).json({
+        success: false,
+        message: "Please provide valid designation details",
       });
     }
 
@@ -49,13 +76,25 @@ const createUser = async (req, res, next) => {
       });
     }
 
+    const existingPhone = await userModel.findOne({
+      phone: normalizedPhone,
+    });
+
+    if (existingPhone) {
+      return res.status(400).json({
+        success: false,
+        message:
+          "Phone number already exists. Please use a different phone number.",
+      });
+    }
+
     const hashedPassword = await bcrypt.hash(password, 12);
 
     const user = await userModel.create({
       name: name.trim(),
       email: normalizedEmail,
       password: hashedPassword,
-      phone,
+      phone: normalizedPhone,
       role,
       designation,
     });
@@ -72,6 +111,14 @@ const createUser = async (req, res, next) => {
       },
     });
   } catch (error) {
+    if (error.code === 11000 && error.keyPattern?.phone) {
+      return res.status(400).json({
+        success: false,
+        message:
+          "Phone number already exists. Please use a different phone number.",
+      });
+    }
+
     next(error);
   }
 };
@@ -204,9 +251,34 @@ const updateMyProfile = async (req, res, next) => {
       }
     }
 
+    if (updateData.phone !== undefined) {
+      if (
+        typeof updateData.phone !== "string" ||
+        !/^\d{10}$/.test(updateData.phone.trim())
+      ) {
+        return res.status(400).json({
+          success: false,
+          message: "Phone number must contain exactly 10 digits.",
+        });
+      }
+
+      updateData.phone = updateData.phone.trim();
+
+      const existingPhone = await userModel.findOne({
+        phone: updateData.phone,
+        _id: { $ne: req.user.id },
+      });
+
+      if (existingPhone) {
+        return res.status(400).json({
+          success: false,
+          message:
+            "Phone number already exists. Please use a different phone number.",
+        });
+      }
+    }
+
     if (
-      (updateData.phone !== undefined &&
-        typeof updateData.phone !== "string") ||
       (updateData.profileImage !== undefined &&
         typeof updateData.profileImage !== "string") ||
       (updateData.designation !== undefined &&
@@ -242,6 +314,14 @@ const updateMyProfile = async (req, res, next) => {
       data: updatedUser,
     });
   } catch (error) {
+    if (error.code === 11000 && error.keyPattern?.phone) {
+      return res.status(400).json({
+        success: false,
+        message:
+          "Phone number already exists. Please use a different phone number.",
+      });
+    }
+
     next(error);
   }
 };
@@ -285,7 +365,6 @@ const deleteUser = async (req, res, next) => {
         throw error;
       }
 
-      // PROJECT MANAGER DEACTIVATION
       if (user.role === "Project Manager") {
         const activeProjects = await projectModel
           .find({
@@ -357,7 +436,6 @@ const deleteUser = async (req, res, next) => {
         }
       }
 
-      // TEAM MEMBER DEACTIVATION
       if (user.role === "Team Member") {
         const activeProjects = await projectModel
           .find({ isActive: true })
@@ -368,7 +446,6 @@ const deleteUser = async (req, res, next) => {
           (project) => project._id
         );
 
-        // Run transaction queries sequentially.
         const activeMembershipCount =
           await projectMemberModel.countDocuments({
             userId: user._id,
@@ -403,7 +480,6 @@ const deleteUser = async (req, res, next) => {
         }
       }
 
-      // Deactivate only after all responsibility checks pass.
       user.isActive = false;
 
       await user.save({ session });

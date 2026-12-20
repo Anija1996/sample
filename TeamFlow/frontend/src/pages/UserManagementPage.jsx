@@ -1,4 +1,3 @@
-
 import { useMemo, useState } from "react";
 
 import SearchBar from "../components/common/SearchBar";
@@ -24,6 +23,33 @@ function getId(value) {
 
 function getInitial(name) {
   return (name || "U").charAt(0).toUpperCase();
+}
+
+function getPasswordChecks(password) {
+  return {
+    length: password.length >= 8,
+    uppercase: /[A-Z]/.test(password),
+    lowercase: /[a-z]/.test(password),
+    number: /[0-9]/.test(password),
+    special: /[^A-Za-z0-9]/.test(password),
+  };
+}
+
+function getPasswordStrength(password) {
+  if (!password) return { label: "", level: "none" };
+
+  const checks = getPasswordChecks(password);
+  const passed = Object.values(checks).filter(Boolean).length;
+
+  if (passed === 5 && password.length >= 10) {
+    return { label: "Strong", level: "strong" };
+  }
+
+  if (passed === 5) {
+    return { label: "Medium", level: "medium" };
+  }
+
+  return { label: "Low", level: "low" };
 }
 
 function UserManagementPage({
@@ -84,19 +110,30 @@ function UserManagementPage({
     [users, selectedUser]
   );
 
-  const openCreate = () => {
-    setForm(initialForm);
-    setError("");
-    setShowModal(true);
-  };
+  const passwordChecks = getPasswordChecks(form.password);
+  const passwordStrength = getPasswordStrength(form.password);
 
   const updateField = (event) => {
     const { name, value } = event.target;
+
+    if (name === "phone" && !/^\d{0,10}$/.test(value)) {
+      return;
+    }
 
     setForm((previous) => ({
       ...previous,
       [name]: value,
     }));
+
+    if (name === "phone" || name === "password") {
+      setError("");
+    }
+  };
+
+  const openCreate = () => {
+    setForm(initialForm);
+    setError("");
+    setShowModal(true);
   };
 
   const submitForm = async (event) => {
@@ -108,9 +145,24 @@ function UserManagementPage({
       return;
     }
 
+    if (!/^\d{10}$/.test(form.phone)) {
+      setError("Phone number must contain exactly 10 digits.");
+      return;
+    }
+
     if (form.password.length < 8) {
+      setError("Password must contain at least 8 characters.");
+      return;
+    }
+
+    if (
+      !passwordChecks.uppercase ||
+      !passwordChecks.lowercase ||
+      !passwordChecks.number ||
+      !passwordChecks.special
+    ) {
       setError(
-        "Initial password must contain at least 8 characters."
+        "Password must contain a capital letter, a small letter, a number and a special character."
       );
       return;
     }
@@ -122,7 +174,7 @@ function UserManagementPage({
         name: form.name.trim(),
         email: form.email.trim(),
         password: form.password,
-        phone: form.phone.trim(),
+        phone: form.phone,
         role: form.role,
         designation: form.designation.trim(),
       });
@@ -167,9 +219,7 @@ function UserManagementPage({
       setSelectedUser(null);
       setReplacementManagerId("");
     } catch (err) {
-      setError(
-        err.message || "Unable to deactivate user."
-      );
+      setError(err.message || "Unable to deactivate user.");
     } finally {
       setSaving(false);
     }
@@ -216,6 +266,22 @@ function UserManagementPage({
     ) : (
       <span className="muted-text">Deactivated</span>
     );
+
+  const renderPasswordRequirement = (label, passed) => (
+    <div
+      key={label}
+      style={{
+        display: "flex",
+        alignItems: "center",
+        gap: "8px",
+        color: passed ? "#22c55e" : "var(--muted-text, #9ca3af)",
+        fontSize: "13px",
+      }}
+    >
+      <span>{passed ? "✓" : "○"}</span>
+      <span>{label}</span>
+    </div>
+  );
 
   return (
     <div className="page-container user-management-page">
@@ -376,7 +442,11 @@ function UserManagementPage({
         isOpen={showModal}
         onClose={() => !saving && setShowModal(false)}
       >
-        <form className="form-stack" onSubmit={submitForm}>
+        <form
+          className="form-stack"
+          onSubmit={submitForm}
+          autoComplete="off"
+        >
           <Field
             label="Full Name"
             name="name"
@@ -391,6 +461,7 @@ function UserManagementPage({
             type="email"
             value={form.email}
             onChange={updateField}
+            autoComplete="off"
             required
           />
 
@@ -400,15 +471,88 @@ function UserManagementPage({
             type="password"
             value={form.password}
             onChange={updateField}
+            autoComplete="new-password"
             required
           />
 
+          {form.password && (
+            <div
+              style={{
+                display: "flex",
+                flexDirection: "column",
+                gap: "8px",
+                padding: "12px",
+                borderRadius: "8px",
+                background: "rgba(128, 128, 128, 0.08)",
+              }}
+            >
+              <div style={{ fontSize: "14px" }}>
+                Password Strength:{" "}
+                <strong
+                  style={{
+                    color:
+                      passwordStrength.level === "strong"
+                        ? "#22c55e"
+                        : passwordStrength.level === "medium"
+                        ? "#eab308"
+                        : "#ef4444",
+                  }}
+                >
+                  {passwordStrength.label}
+                </strong>
+              </div>
+
+              {renderPasswordRequirement(
+                "At least 8 characters",
+                passwordChecks.length
+              )}
+
+              {renderPasswordRequirement(
+                "One capital letter (A–Z)",
+                passwordChecks.uppercase
+              )}
+
+              {renderPasswordRequirement(
+                "One small letter (a–z)",
+                passwordChecks.lowercase
+              )}
+
+              {renderPasswordRequirement(
+                "One number (0–9)",
+                passwordChecks.number
+              )}
+
+              {renderPasswordRequirement(
+                "One special character (@, #, $, !, etc.)",
+                passwordChecks.special
+              )}
+
+              <small style={{ color: "var(--muted-text, #9ca3af)" }}>
+                Use all five requirements. A password of 10 or more
+                characters is rated Strong.
+              </small>
+            </div>
+          )}
+
           <Field
-            label="Phone"
+            label="Phone Number"
             name="phone"
+            type="tel"
             value={form.phone}
             onChange={updateField}
+            inputMode="numeric"
+            maxLength={10}
+            placeholder="Enter 10-digit phone number"
+            autoComplete="off"
+            required
           />
+
+          {form.phone.length > 0 && form.phone.length !== 10 && (
+            <p className="form-error">
+              Enter exactly 10 digits. {10 - form.phone.length} digits
+              remaining.
+            </p>
+          )}
 
           <Field
             label="Role"

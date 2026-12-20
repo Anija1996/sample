@@ -1,3 +1,4 @@
+
 import { useState } from "react";
 import Field from "../common/Field";
 import { getId } from "../../utils/helpers";
@@ -196,11 +197,8 @@ function ProjectForm({
           type="date"
           value={form.startDate}
           onChange={updateField}
-          min={
-            project && form.startDate === existingStartDate
-              ? undefined
-              : today
-          }
+          min={today}
+          disabled={Boolean(project)}
           required
         />
 
@@ -230,7 +228,7 @@ function ProjectForm({
               label="Status"
               name="status"
               value={form.status}
-              readOnly
+              disabled
             />
           </>
         )}

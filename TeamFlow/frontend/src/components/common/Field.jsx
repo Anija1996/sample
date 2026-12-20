@@ -15,6 +15,9 @@ function Field({
   min,
   max,
   rows = 4,
+  autoComplete,
+  maxLength,
+  inputMode,
 }) {
   const [showPassword, setShowPassword] = useState(false);
 
@@ -27,6 +30,9 @@ function Field({
     required,
     disabled,
     readOnly,
+    autoComplete,
+    maxLength,
+    inputMode,
     className: error ? "form-control input-error" : "form-control",
   };
 

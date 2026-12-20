@@ -39,10 +39,6 @@ export function validateDateRange(startDate, endDate) {
 }
 
 export function validateLoginForm(form) {
-  if (!form.role) {
-    return "Please select your role.";
-  }
-
   if (!validateEmail(form.email)) {
     return "Please enter a valid email address.";
   }
