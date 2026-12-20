@@ -8,6 +8,7 @@ import {
   updateUser,
   updateMyProfile,
   deactivateUser,
+  activateUser,
 } from "../services/userService";
 
 import {
@@ -301,6 +302,18 @@ function useTeamFlow() {
     }
   };
 
+  const activateUserAction = async (id) => {
+    setError("");
+
+    try {
+      await activateUser(id, token);
+      await loadWorkspace();
+    } catch (err) {
+      setError(err.message || "Unable to activate user.");
+      throw err;
+    }
+  };
+
   const addMemberAction = async (projectId, userId) => {
     setError("");
 
@@ -447,6 +460,7 @@ function useTeamFlow() {
     createUser: createUserAction,
     updateUser: updateUserAction,
     deactivateUser: deactivateUserAction,
+    activateUser: activateUserAction,
 
     addMember: addMemberAction,
     removeMember: removeMemberAction,

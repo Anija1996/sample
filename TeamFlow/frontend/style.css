@@ -9726,3 +9726,217 @@ body,
     padding: 35px 20px 50px;
   }
 }
+
+
+/* Tasks page - independent scrolling inside Kanban columns */
+
+.tasks-page .kanban-column-content {
+  max-height: 520px;
+  overflow-y: auto;
+  overflow-x: hidden;
+  overscroll-behavior: contain;
+  padding-right: 6px;
+  scrollbar-width: thin;
+  scrollbar-color: #b9a58c #eee6da;
+}
+
+.tasks-page .kanban-column-content::-webkit-scrollbar {
+  width: 7px;
+}
+
+.tasks-page .kanban-column-content::-webkit-scrollbar-track {
+  background: #eee6da;
+  border-radius: 10px;
+}
+
+.tasks-page .kanban-column-content::-webkit-scrollbar-thumb {
+  background: #b9a58c;
+  border-radius: 10px;
+}
+
+.tasks-page .kanban-column-content::-webkit-scrollbar-thumb:hover {
+  background: #967d60;
+}
+
+.tasks-page .kanban-search,
+.tasks-page .kanban-search .teamflow-search {
+  cursor: text;
+}
+
+.tasks-page .kanban-search .search-input {
+  cursor: text !important;
+}
+
+.tasks-page .kanban-search .teamflow-search-icon {
+  cursor: default;
+}
+
+
+/* User Management filters - match Tasks page */
+
+.user-management-page .kanban-filters {
+  display: grid;
+  grid-template-columns: minmax(220px, 1.5fr) minmax(150px, 0.7fr) minmax(180px, 0.8fr);
+  gap: 16px;
+  align-items: end;
+  background: #f5efe5;
+  border: 1px solid #d8cdbd;
+  border-radius: 14px;
+  padding: 18px;
+  margin-bottom: 24px;
+  box-shadow: 0 4px 12px rgba(45, 35, 20, 0.05);
+}
+
+.user-management-page .kanban-search {
+  min-width: 0;
+}
+
+.user-management-page .kanban-search .teamflow-search {
+  background: #fffaf2;
+  border: 1px solid #d8cdbd;
+  border-radius: 9px;
+  min-height: 44px;
+}
+
+.user-management-page .kanban-search .search-input {
+  background: transparent;
+  color: #29251f;
+}
+
+.user-management-page .kanban-search .search-input::placeholder {
+  color: #a09687;
+}
+
+.user-management-page .kanban-search .teamflow-search-icon {
+  color: #96816a;
+}
+
+.user-management-page .kanban-filter-field {
+  min-width: 0;
+}
+
+.user-management-page .kanban-filter-field label {
+  display: block;
+  color: #817564;
+  font-size: 12px;
+  font-weight: 600;
+  margin-bottom: 7px;
+}
+
+.user-management-page .kanban-filter-field .form-select {
+  width: 100%;
+  min-height: 44px;
+  background-color: #fffaf2;
+  border: 1px solid #d8cdbd;
+  border-radius: 9px;
+  color: #494237;
+  font-size: 13px;
+}
+
+@media (max-width: 760px) {
+  .user-management-page .kanban-filters {
+    grid-template-columns: 1fr;
+  }
+}
+
+
+/* User Management filter layout */
+
+.user-management-page .kanban-filters {
+  display: grid;
+  grid-template-columns: minmax(180px, 1.1fr) minmax(150px, 0.85fr) minmax(150px, 0.85fr) auto;
+  gap: 14px;
+  align-items: end;
+  background: #f5efe5;
+  border: 1px solid #d8cdbd;
+  border-radius: 14px;
+  padding: 16px;
+  margin-bottom: 24px;
+}
+
+.user-management-page .kanban-search {
+  width: 100%;
+  min-width: 0;
+}
+
+.user-management-page .kanban-search .teamflow-search {
+  width: 100%;
+  min-height: 44px;
+  background: #fffaf2;
+  border: 1px solid #d8cdbd;
+  border-radius: 9px;
+}
+
+.user-management-page .kanban-search .search-input {
+  background: transparent;
+  color: #29251f;
+}
+
+.user-management-page .kanban-filter-field {
+  min-width: 0;
+}
+
+.user-management-page .kanban-filter-field label {
+  display: block;
+  color: #817564;
+  font-size: 12px;
+  font-weight: 600;
+  margin-bottom: 7px;
+}
+
+.user-management-page .kanban-filter-field .form-select {
+  width: 100%;
+  min-height: 44px;
+  background-color: #fffaf2;
+  border: 1px solid #d8cdbd;
+  border-radius: 9px;
+  color: #494237;
+  font-size: 13px;
+}
+
+.user-management-page .user-clear-filters {
+  min-height: 44px;
+  padding: 0 16px;
+  border: 1px solid #d8cdbd;
+  border-radius: 9px;
+  background: #fffaf2;
+  color: #765b3e;
+  font-size: 13px;
+  font-weight: 600;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.user-management-page .user-clear-filters:hover:not(:disabled) {
+  background: #eee3d2;
+}
+
+.user-management-page .user-clear-filters:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+@media (max-width: 760px) {
+  .user-management-page .kanban-filters {
+    grid-template-columns: 1fr 1fr;
+  }
+
+  .user-management-page .kanban-search {
+    grid-column: 1 / -1;
+  }
+
+  .user-management-page .user-clear-filters {
+    grid-column: 1 / -1;
+  }
+}
+
+@media (max-width: 420px) {
+  .user-management-page .kanban-filters {
+    grid-template-columns: 1fr;
+  }
+
+  .user-management-page .kanban-search,
+  .user-management-page .user-clear-filters {
+    grid-column: auto;
+  }
+}

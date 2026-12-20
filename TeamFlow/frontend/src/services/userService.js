@@ -40,3 +40,10 @@ export function deactivateUser(userId, token, data = {}) {
     body: JSON.stringify(data),
   });
 }
+
+export function activateUser(userId, token) {
+  return apiRequest(`/api/users/${userId}/activate`, {
+    method: "PATCH",
+    token,
+  });
+}

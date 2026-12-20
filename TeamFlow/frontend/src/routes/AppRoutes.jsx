@@ -254,6 +254,7 @@ function WorkspaceRoutes() {
                   projects={data.projects}
                   onCreate={data.createUser}
                   onDeactivate={data.deactivateUser}
+                  onActivate={data.activateUser}
                 />
               </ProtectedRoute>
             }

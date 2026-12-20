@@ -25,7 +25,9 @@ const emptyForm = {
 
 function getDateValue(value) {
   if (!value) return "";
+
   const date = new Date(value);
+
   return Number.isNaN(date.getTime())
     ? ""
     : date.toISOString().slice(0, 10);
@@ -50,13 +52,25 @@ function isOverdue(task) {
 
 function KanbanTaskCard({
   task,
+  projects,
   canManage,
   onEdit,
   onDelete,
   onComments,
 }) {
-  const projectName = task.projectId?.projectName || "Unknown project";
-  const assignedName = task.assignedTo?.name || "Unassigned";
+  const projectName =
+    task.projectId?.projectName || "Unknown project";
+
+  const assignedName =
+    task.assignedTo?.name || "Unassigned";
+
+  const project = projects.find(
+    (item) => getId(item) === getId(task.projectId)
+  );
+
+  const projectManagerName =
+    project?.projectManager?.name || "—";
+
   const overdue = isOverdue(task);
 
   const deadline =
@@ -67,13 +81,19 @@ function KanbanTaskCard({
   return (
     <article className="kanban-task-card">
       <div className="kanban-task-top">
-        <span className={`task-priority priority-${(
-          task.priority || "Medium"
-        ).toLowerCase()}`}>
+        <span
+          className={`task-priority priority-${(
+            task.priority || "Medium"
+          ).toLowerCase()}`}
+        >
           {task.priority || "Medium"} Priority
         </span>
 
-        {overdue && <span className="task-overdue-label">Overdue</span>}
+        {overdue && (
+          <span className="task-overdue-label">
+            Overdue
+          </span>
+        )}
       </div>
 
       <h3>{task.title}</h3>
@@ -86,6 +106,11 @@ function KanbanTaskCard({
         <div>
           <span>Project</span>
           <strong>{projectName}</strong>
+        </div>
+
+        <div>
+          <span>Project Manager</span>
+          <strong>{projectManagerName}</strong>
         </div>
 
         <div>
@@ -168,8 +193,18 @@ function TasksPage({
     const query = search.trim().toLowerCase();
 
     return tasks.filter((task) => {
-      const projectName = task.projectId?.projectName || "";
-      const assignedName = task.assignedTo?.name || "";
+      const projectName =
+        task.projectId?.projectName || "";
+
+      const assignedName =
+        task.assignedTo?.name || "";
+
+      const project = projects.find(
+        (item) => getId(item) === getId(task.projectId)
+      );
+
+      const projectManagerName =
+        project?.projectManager?.name || "";
 
       const matchesSearch =
         !query ||
@@ -178,6 +213,7 @@ function TasksPage({
           task.description,
           projectName,
           assignedName,
+          projectManagerName,
           task.status,
           task.priority,
         ].some((value) =>
@@ -185,15 +221,26 @@ function TasksPage({
         );
 
       const matchesPriority =
-        priorityFilter === "All" || task.priority === priorityFilter;
+        priorityFilter === "All" ||
+        task.priority === priorityFilter;
 
       const matchesProject =
         projectFilter === "All" ||
         getId(task.projectId) === projectFilter;
 
-      return matchesSearch && matchesPriority && matchesProject;
+      return (
+        matchesSearch &&
+        matchesPriority &&
+        matchesProject
+      );
     });
-  }, [tasks, search, priorityFilter, projectFilter]);
+  }, [
+    tasks,
+    projects,
+    search,
+    priorityFilter,
+    projectFilter,
+  ]);
 
   const groupedTasks = useMemo(
     () =>
@@ -201,6 +248,7 @@ function TasksPage({
         groups[status] = filteredTasks.filter(
           (task) => task.status === status
         );
+
         return groups;
       }, {}),
     [filteredTasks]
@@ -212,7 +260,9 @@ function TasksPage({
     setForm((previousForm) => ({
       ...previousForm,
       [name]: value,
-      ...(name === "projectId" ? { assignedTo: "" } : {}),
+      ...(name === "projectId"
+        ? { assignedTo: "" }
+        : {}),
     }));
   };
 
@@ -237,9 +287,12 @@ function TasksPage({
       assignedTo: getId(task.assignedTo),
       priority: task.priority || "Medium",
       status: task.status || "Not Started",
-      originalDeadline: getDateValue(task.originalDeadline),
+      originalDeadline: getDateValue(
+        task.originalDeadline
+      ),
       currentDeadline: getDateValue(
-        task.projectId?.currentDeadline || task.currentDeadline
+        task.projectId?.currentDeadline ||
+        task.currentDeadline
       ),
     });
 
@@ -346,7 +399,9 @@ function TasksPage({
       <div className="page-heading">
         <div>
           <h1>Tasks</h1>
-          <p>Organize work and track task progress across projects.</p>
+          <p>
+            Organize work and track task progress across projects.
+          </p>
         </div>
 
         {canManage && (
@@ -370,14 +425,20 @@ function TasksPage({
         </div>
 
         <div className="kanban-filter-field">
-          <label htmlFor="task-priority-filter">Priority</label>
+          <label htmlFor="task-priority-filter">
+            Priority
+          </label>
+
           <select
             id="task-priority-filter"
             className="form-select"
             value={priorityFilter}
-            onChange={(event) => setPriorityFilter(event.target.value)}
+            onChange={(event) =>
+              setPriorityFilter(event.target.value)
+            }
           >
             <option value="All">All Priorities</option>
+
             {TASK_PRIORITIES.map((priority) => (
               <option key={priority} value={priority}>
                 {priority}
@@ -387,16 +448,25 @@ function TasksPage({
         </div>
 
         <div className="kanban-filter-field">
-          <label htmlFor="task-project-filter">Project</label>
+          <label htmlFor="task-project-filter">
+            Project
+          </label>
+
           <select
             id="task-project-filter"
             className="form-select"
             value={projectFilter}
-            onChange={(event) => setProjectFilter(event.target.value)}
+            onChange={(event) =>
+              setProjectFilter(event.target.value)
+            }
           >
             <option value="All">All Projects</option>
+
             {projects.map((project) => (
-              <option key={getId(project)} value={getId(project)}>
+              <option
+                key={getId(project)}
+                value={getId(project)}
+              >
                 {project.projectName}
               </option>
             ))}
@@ -404,7 +474,11 @@ function TasksPage({
         </div>
       </div>
 
-      {error && <p className="form-error" role="alert">{error}</p>}
+      {error && (
+        <p className="form-error" role="alert">
+          {error}
+        </p>
+      )}
 
       {filteredTasks.length === 0 ? (
         <EmptyState
@@ -416,7 +490,10 @@ function TasksPage({
       ) : (
         <div className="kanban-board">
           {TASK_STATUSES.map((status) => (
-            <section className="kanban-column" key={status}>
+            <section
+              className="kanban-column"
+              key={status}
+            >
               <div className="kanban-column-header">
                 <div>
                   <span className="kanban-column-dot" />
@@ -430,12 +507,15 @@ function TasksPage({
 
               <div className="kanban-column-content">
                 {groupedTasks[status]?.length === 0 ? (
-                  <div className="kanban-empty">No tasks here</div>
+                  <div className="kanban-empty">
+                    No tasks here
+                  </div>
                 ) : (
                   groupedTasks[status].map((task) => (
                     <KanbanTaskCard
                       key={getId(task)}
                       task={task}
+                      projects={projects}
                       canManage={canManage}
                       onEdit={openEdit}
                       onDelete={requestDelete}
@@ -465,7 +545,11 @@ function TasksPage({
           isEditing={Boolean(editingTask)}
         />
 
-        {error && <p className="form-error" role="alert">{error}</p>}
+        {error && (
+          <p className="form-error" role="alert">
+            {error}
+          </p>
+        )}
       </Modal>
 
       <Modal
@@ -486,7 +570,11 @@ function TasksPage({
           />
         )}
 
-        {error && <p className="form-error" role="alert">{error}</p>}
+        {error && (
+          <p className="form-error" role="alert">
+            {error}
+          </p>
+        )}
       </Modal>
 
       <ConfirmDialog
@@ -494,14 +582,18 @@ function TasksPage({
         onClose={closeDeleteDialog}
         onConfirm={confirmDelete}
         title="Deactivate Task"
-        message={`Are you sure you want to deactivate "${
+        message={`Are you sure you want to permanently deactivate "${
           taskToDelete?.title || "this task"
         }"?`}
         confirmText="Deactivate Task"
         isLoading={deleting}
         danger
       >
-        {error && <p className="form-error" role="alert">{error}</p>}
+        {error && (
+          <p className="form-error" role="alert">
+            {error}
+          </p>
+        )}
       </ConfirmDialog>
     </div>
   );

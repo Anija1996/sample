@@ -10,6 +10,7 @@ const {
   getUserById,
   updateMyProfile,
   deleteUser,
+  activateUser,
 } = require("../controllers/userController");
 
 const router = express.Router();
@@ -43,6 +44,13 @@ router.delete(
   "/:id",
   authorizeRoles("Admin"),
   deleteUser
+);
+
+// Admin can reactivate an inactive Project Manager or Team Member.
+router.patch(
+  "/:id/activate",
+  authorizeRoles("Admin"),
+  activateUser
 );
 
 module.exports = router;

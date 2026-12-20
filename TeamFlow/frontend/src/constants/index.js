@@ -33,6 +33,7 @@ export const NAVIGATION = {
     { label: "Dashboard", path: "/dashboard", icon: "▦" },
     { label: "User Management", path: "/users", icon: "♙" },
     { label: "Projects", path: "/projects", icon: "▣" },
+    { label: "Tasks", path: "/tasks", icon: "✓" },
   ],
 
   "Project Manager": [

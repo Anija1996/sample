@@ -83,6 +83,7 @@ function AuthProvider({ children }) {
   };
 
   const logout = () => {
+    localStorage.removeItem(SESSION_KEY);
     setAuth(null);
   };
 

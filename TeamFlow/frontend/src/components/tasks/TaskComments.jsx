@@ -12,7 +12,6 @@ function TaskComments({
   onAdd,
   onEdit,
   onDelete,
-  onClose,
 }) {
   const { user } = useAuth();
 
@@ -54,9 +53,8 @@ function TaskComments({
     if (!canComment || !onEdit) return;
 
     const author = commentItem.userId || commentItem.user;
-    const authorId = getId(author);
 
-    if (String(authorId) !== String(getId(user))) return;
+    if (String(getId(author)) !== String(getId(user))) return;
 
     if (!editingText.trim()) {
       setError("Comment cannot be empty.");
@@ -86,9 +84,8 @@ function TaskComments({
     if (!canComment || !onDelete || loading) return;
 
     const author = commentItem.userId || commentItem.user;
-    const authorId = getId(author);
 
-    if (String(authorId) !== String(getId(user))) return;
+    if (String(getId(author)) !== String(getId(user))) return;
 
     setError("");
     setCommentToDelete(commentItem);
@@ -123,17 +120,8 @@ function TaskComments({
     <section className="task-comments">
       <div className="section-heading">
         <div>
-          <h2>Comments</h2>
           <p>{task?.title || "Task"}</p>
         </div>
-
-        <button
-          type="button"
-          className="btn btn-secondary"
-          onClick={onClose}
-        >
-          Close
-        </button>
       </div>
 
       {canComment && (
@@ -171,9 +159,8 @@ function TaskComments({
         ) : (
           comments.map((item) => {
             const author = item.userId || item.user;
-            const authorId = getId(author);
             const isAuthor =
-              String(authorId) === String(getId(user));
+              String(getId(author)) === String(getId(user));
 
             return (
               <article className="comment-item" key={getId(item)}>

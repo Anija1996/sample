@@ -1,3 +1,4 @@
+
 import { useMemo, useState } from "react";
 
 import SearchBar from "../components/common/SearchBar";
@@ -57,34 +58,52 @@ function UserManagementPage({
   projects = [],
   onCreate,
   onDeactivate,
+  onActivate,
 }) {
   const [search, setSearch] = useState("");
+  const [roleFilter, setRoleFilter] = useState("All");
+  const [statusFilter, setStatusFilter] = useState("All");
+
   const [showModal, setShowModal] = useState(false);
   const [selectedUser, setSelectedUser] = useState(null);
   const [replacementManagerId, setReplacementManagerId] = useState("");
 
   const [form, setForm] = useState(initialForm);
   const [saving, setSaving] = useState(false);
+  const [activatingUserId, setActivatingUserId] = useState("");
   const [error, setError] = useState("");
 
   const filteredUsers = useMemo(() => {
     const query = search.trim().toLowerCase();
 
-    if (!query) return users;
+    return users.filter((item) => {
+      const matchesSearch =
+        !query ||
+        [
+          item.name,
+          item.email,
+          item.role,
+          item.designation,
+        ].some((value) =>
+          String(value || "").toLowerCase().includes(query)
+        );
 
-    return users.filter((item) =>
-      [
-        item.name,
-        item.email,
-        item.role,
-        item.designation,
-      ].some((value) =>
-        String(value || "").toLowerCase().includes(query)
-      )
-    );
-  }, [users, search]);
+      const matchesRole =
+        roleFilter === "All" || item.role === roleFilter;
 
-  const activeUsers = users.filter((user) => user.isActive).length;
+      const matchesStatus =
+        statusFilter === "All" ||
+        (statusFilter === "Active" && Boolean(item.isActive)) ||
+        (statusFilter === "Inactive" && !item.isActive);
+
+      return matchesSearch && matchesRole && matchesStatus;
+    });
+  }, [users, search, roleFilter, statusFilter]);
+
+  const activeUsers = users.filter(
+    (user) => Boolean(user.isActive)
+  ).length;
+
   const inactiveUsers = users.length - activeUsers;
 
   const activeProjectsForSelectedManager = useMemo(() => {
@@ -113,6 +132,12 @@ function UserManagementPage({
   const passwordChecks = getPasswordChecks(form.password);
   const passwordStrength = getPasswordStrength(form.password);
 
+  const clearFilters = () => {
+    setSearch("");
+    setRoleFilter("All");
+    setStatusFilter("All");
+  };
+
   const updateField = (event) => {
     const { name, value } = event.target;
 
@@ -125,9 +150,7 @@ function UserManagementPage({
       [name]: value,
     }));
 
-    if (name === "phone" || name === "password") {
-      setError("");
-    }
+    setError("");
   };
 
   const openCreate = () => {
@@ -167,6 +190,11 @@ function UserManagementPage({
       return;
     }
 
+    if (!onCreate) {
+      setError("User creation is not connected.");
+      return;
+    }
+
     setSaving(true);
 
     try {
@@ -195,7 +223,7 @@ function UserManagementPage({
   };
 
   const confirmDeactivate = async () => {
-    if (!selectedUser) return;
+    if (!selectedUser || !onDeactivate) return;
 
     if (
       activeProjectsForSelectedManager.length > 0 &&
@@ -233,6 +261,21 @@ function UserManagementPage({
     setError("");
   };
 
+  const handleActivate = async (user) => {
+    if (!onActivate || activatingUserId) return;
+
+    setActivatingUserId(user._id);
+    setError("");
+
+    try {
+      await onActivate(user._id);
+    } catch (err) {
+      setError(err.message || "Unable to activate user.");
+    } finally {
+      setActivatingUserId("");
+    }
+  };
+
   const renderUserAvatar = (item) => (
     <div className="user-table-avatar">
       {item.profileImage ? (
@@ -260,11 +303,21 @@ function UserManagementPage({
         type="button"
         className="btn btn-small btn-danger"
         onClick={() => openDeactivate(item)}
+        disabled={Boolean(activatingUserId)}
       >
         Deactivate
       </button>
     ) : (
-      <span className="muted-text">Deactivated</span>
+      <button
+        type="button"
+        className="btn btn-small btn-primary"
+        onClick={() => handleActivate(item)}
+        disabled={!onActivate || Boolean(activatingUserId)}
+      >
+        {activatingUserId === item._id
+          ? "Activating..."
+          : "Activate"}
+      </button>
     );
 
   const renderPasswordRequirement = (label, passed) => (
@@ -337,20 +390,79 @@ function UserManagementPage({
           <span>{filteredUsers.length} users</span>
         </div>
 
-        <div className="user-search">
-          <SearchBar
-            value={search}
-            onChange={setSearch}
-            placeholder="Search by name, email, role or designation..."
-          />
+        <div className="kanban-filters">
+          <div className="kanban-search">
+            <SearchBar
+              value={search}
+              onChange={setSearch}
+              placeholder="Search users..."
+            />
+          </div>
+
+          <div className="kanban-filter-field">
+            <label htmlFor="user-role-filter">Role</label>
+
+            <select
+              id="user-role-filter"
+              className="form-select"
+              value={roleFilter}
+              onChange={(event) =>
+                setRoleFilter(event.target.value)
+              }
+            >
+              <option value="All">All Roles</option>
+              <option value="Project Manager">
+                Project Managers
+              </option>
+              <option value="Team Member">
+                Team Members
+              </option>
+            </select>
+          </div>
+
+          <div className="kanban-filter-field">
+            <label htmlFor="user-status-filter">Status</label>
+
+            <select
+              id="user-status-filter"
+              className="form-select"
+              value={statusFilter}
+              onChange={(event) =>
+                setStatusFilter(event.target.value)
+              }
+            >
+              <option value="All">All Statuses</option>
+              <option value="Active">Active</option>
+              <option value="Inactive">Inactive</option>
+            </select>
+          </div>
+
+          <button
+            type="button"
+            className="user-clear-filters"
+            onClick={clearFilters}
+            disabled={
+              !search &&
+              roleFilter === "All" &&
+              statusFilter === "All"
+            }
+          >
+            Clear Filters
+          </button>
         </div>
+
+        {error && !showModal && !selectedUser && (
+          <p className="form-error" role="alert">
+            {error}
+          </p>
+        )}
 
         {filteredUsers.length === 0 ? (
           <EmptyState
             title="No users found"
-            message="Create a user account or change your search."
-            action={openCreate}
-            actionLabel="Create User"
+            message="There are no users matching your search or filters."
+            action={clearFilters}
+            actionLabel="Clear Filters"
           />
         ) : (
           <>
@@ -399,7 +511,10 @@ function UserManagementPage({
 
             <div className="user-mobile-list">
               {filteredUsers.map((item) => (
-                <article className="user-mobile-card" key={item._id}>
+                <article
+                  className="user-mobile-card"
+                  key={item._id}
+                >
                   <div className="user-mobile-card-top">
                     {renderUserAvatar(item)}
 
@@ -574,7 +689,7 @@ function UserManagementPage({
             onChange={updateField}
           />
 
-          {error && (
+          {error && showModal && (
             <p className="form-error" role="alert">
               {error}
             </p>
@@ -606,7 +721,9 @@ function UserManagementPage({
         onClose={closeDeactivate}
         onConfirm={confirmDeactivate}
         title="Deactivate User"
-        message={`Are you sure you want to deactivate ${selectedUser?.name || "this user"}?`}
+        message={`Are you sure you want to deactivate ${
+          selectedUser?.name || "this user"
+        }?`}
         confirmText="Deactivate"
         isLoading={saving}
       >
@@ -670,7 +787,7 @@ function UserManagementPage({
           </p>
         )}
 
-        {error && (
+        {error && selectedUser && (
           <p className="form-error" role="alert">
             {error}
           </p>
