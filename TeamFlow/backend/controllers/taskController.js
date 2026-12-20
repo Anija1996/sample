@@ -328,10 +328,16 @@ const getTasks = async (req, res, next) => {
     }
 
     const tasks = await taskModel
-      .find(filter)
-      .populate("assignedTo", "-password")
-      .populate("createdBy", "-password")
-      .populate("projectId");
+  .find(filter)
+  .populate("assignedTo", "-password")
+  .populate("createdBy", "-password")
+  .populate({
+    path: "projectId",
+    populate: {
+      path: "projectManager",
+      select: "-password",
+    },
+  });
 
     res.status(200).json({
       success: true,
@@ -726,6 +732,15 @@ const setTaskActive = async (req, res, next, shouldActivate) => {
             : "This task is already deactivated"
         );
         error.statusCode = 409;
+        throw error;
+      }
+
+      // Completed tasks must never be deactivated.
+      if (!shouldActivate && task.status === "Completed") {
+        const error = new Error(
+          "Completed tasks cannot be deactivated"
+        );
+        error.statusCode = 400;
         throw error;
       }
 

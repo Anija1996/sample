@@ -14,6 +14,11 @@ function TaskForm({
   members = [],
   isEditing = false,
 }) {
+  const activeProjects = useMemo(
+    () => projects.filter((project) => project.isActive !== false),
+    [projects]
+  );
+
   const availableMembers = useMemo(() => {
     if (!form.projectId) return [];
 
@@ -41,12 +46,12 @@ function TaskForm({
     return Array.from(uniqueMembers.values());
   }, [members, form.projectId]);
 
-  const projectOptions = projects.map((project) => ({
+  const projectOptions = activeProjects.map((project) => ({
     value: getId(project),
     label: project.projectName,
   }));
 
-  const selectedProject = projects.find(
+  const selectedProject = activeProjects.find(
     (project) => getId(project) === String(form.projectId)
   );
 
@@ -65,7 +70,7 @@ function TaskForm({
         value={form.projectId || ""}
         onChange={onChange}
         options={projectOptions}
-        placeholder="Select a project"
+        placeholder="Select an active project"
         required
         disabled={isEditing}
       />
@@ -154,6 +159,7 @@ function TaskForm({
           className="btn btn-primary"
           disabled={
             loading ||
+            activeProjects.length === 0 ||
             (!isEditing && availableMembers.length === 0)
           }
         >

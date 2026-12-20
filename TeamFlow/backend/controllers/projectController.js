@@ -1,14 +1,12 @@
-
 const mongoose = require("mongoose");
 const projectModel = require("../models/projectModel");
+const taskModel = require("../models/taskModel");
 const userModel = require("../models/userModel");
 const projectMemberModel = require("../models/projectMemberModel");
 const activityLogModel = require("../models/activityLogModel");
 
 const validateProjectManager = async (managerId) => {
-  if (!mongoose.Types.ObjectId.isValid(managerId)) {
-    return null;
-  }
+  if (!mongoose.Types.ObjectId.isValid(managerId)) return null;
 
   return userModel.findOne({
     _id: managerId,
@@ -20,9 +18,7 @@ const validateProjectManager = async (managerId) => {
 const getDateOnly = (value) => {
   const date = new Date(value);
 
-  if (Number.isNaN(date.getTime())) {
-    return "";
-  }
+  if (Number.isNaN(date.getTime())) return "";
 
   return date.toISOString().slice(0, 10);
 };
@@ -144,7 +140,13 @@ const createProject = async (req, res, next) => {
 
 const getProjects = async (req, res, next) => {
   try {
-    let filter = { isActive: true };
+    // Project Managers can see both active and deactivated projects.
+    // Admins and Team Members see active projects only.
+    let filter = {};
+
+    if (req.user.role !== "Project Manager") {
+      filter.isActive = true;
+    }
 
     if (req.user.role === "Project Manager") {
       filter.projectManager = req.user.id;
@@ -208,7 +210,7 @@ const getProjectById = async (req, res, next) => {
         isActive: true,
       });
 
-      allowed = !!membership;
+      allowed = !!membership && project.isActive !== false;
     }
 
     if (!allowed) {
@@ -431,12 +433,11 @@ const deleteProject = async (req, res, next) => {
       });
     }
 
-    const isAdmin = req.user.role === "Admin";
     const isOwner =
       req.user.role === "Project Manager" &&
       project.projectManager.toString() === req.user.id;
 
-    if (!isAdmin && !isOwner) {
+    if (!isOwner) {
       return res.status(403).json({
         success: false,
         message: "You do not have permission to deactivate this project",
@@ -446,16 +447,78 @@ const deleteProject = async (req, res, next) => {
     project.isActive = false;
     await project.save();
 
+    // Deactivate all currently active tasks belonging to this project.
+    await taskModel.updateMany(
+      {
+        projectId: project._id,
+        isActive: true,
+      },
+      {
+        $set: { isActive: false },
+      }
+    );
+
     await activityLogModel.create({
       projectId: project._id,
       performedBy: req.user.id,
       activityType: "Project Deactivated",
-      description: `Project "${project.projectName}" was deactivated`,
+      description: `Project "${project.projectName}" was deactivated along with its active tasks`,
     });
 
     res.status(200).json({
       success: true,
-      message: "Project deactivated successfully",
+      message: "Project and its active tasks deactivated successfully",
+    });
+  } catch (error) {
+    next(error);
+  }
+};
+
+const activateProject = async (req, res, next) => {
+  try {
+    if (!mongoose.Types.ObjectId.isValid(req.params.id)) {
+      return res.status(400).json({
+        success: false,
+        message: "Invalid project ID",
+      });
+    }
+
+    const project = await projectModel.findOne({
+      _id: req.params.id,
+      isActive: false,
+    });
+
+    if (!project) {
+      return res.status(404).json({
+        success: false,
+        message: "Deactivated project not found",
+      });
+    }
+
+    const isOwner =
+      req.user.role === "Project Manager" &&
+      project.projectManager.toString() === req.user.id;
+
+    if (!isOwner) {
+      return res.status(403).json({
+        success: false,
+        message: "You do not have permission to activate this project",
+      });
+    }
+
+    project.isActive = true;
+    await project.save();
+
+    await activityLogModel.create({
+      projectId: project._id,
+      performedBy: req.user.id,
+      activityType: "Project Activated",
+      description: `Project "${project.projectName}" was activated. Its tasks remain deactivated.`,
+    });
+
+    res.status(200).json({
+      success: true,
+      message: "Project activated successfully. Its tasks remain deactivated.",
     });
   } catch (error) {
     next(error);
@@ -468,4 +531,5 @@ module.exports = {
   getProjectById,
   updateProject,
   deleteProject,
+  activateProject,
 };

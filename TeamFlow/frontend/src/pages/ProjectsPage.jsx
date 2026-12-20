@@ -1,4 +1,3 @@
-
 import { useMemo, useState } from "react";
 
 import ProjectCard from "../components/projects/ProjectCard";
@@ -17,16 +16,21 @@ function ProjectsPage({
   onCreate,
   onEdit,
   onDelete,
+  onActivate,
   canManage = false,
   isAdmin = false,
 }) {
   const [search, setSearch] = useState("");
   const [statusFilter, setStatusFilter] = useState("All");
   const [managerFilter, setManagerFilter] = useState("All");
+  const [activeFilter, setActiveFilter] = useState("Active");
 
   const [showForm, setShowForm] = useState(false);
   const [selectedProject, setSelectedProject] = useState(null);
+
   const [projectToDelete, setProjectToDelete] = useState(null);
+  const [projectToActivate, setProjectToActivate] = useState(null);
+
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState("");
 
@@ -40,10 +44,28 @@ function ProjectsPage({
     [users]
   );
 
+  const activeProjects = projects.filter(
+    (project) => project.isActive !== false
+  );
+
+  const deactivatedProjects = projects.filter(
+    (project) => project.isActive === false
+  );
+
+  const completedProjects = activeProjects.filter(
+    (project) => project.status === "Completed"
+  ).length;
+
+  const displayedProjects = canManage
+    ? activeFilter === "Active"
+      ? activeProjects
+      : deactivatedProjects
+    : activeProjects;
+
   const filteredProjects = useMemo(() => {
     const query = search.trim().toLowerCase();
 
-    return projects.filter((project) => {
+    return displayedProjects.filter((project) => {
       const projectName = project.projectName || "";
       const description = project.description || "";
       const status = project.status || "";
@@ -75,19 +97,11 @@ function ProjectsPage({
       );
     });
   }, [
-    projects,
+    displayedProjects,
     search,
     statusFilter,
     managerFilter,
   ]);
-
-  const activeProjects = projects.filter(
-    (project) => project.isActive !== false
-  ).length;
-
-  const completedProjects = projects.filter(
-    (project) => project.status === "Completed"
-  ).length;
 
   const clearFilters = () => {
     setSearch("");
@@ -133,6 +147,20 @@ function ProjectsPage({
     setError("");
   };
 
+  const requestActivate = (project) => {
+    if (!canManage) return;
+
+    setError("");
+    setProjectToActivate(project);
+  };
+
+  const closeActivateDialog = () => {
+    if (submitting) return;
+
+    setProjectToActivate(null);
+    setError("");
+  };
+
   const handleSubmit = async (formData) => {
     if (!canManage) return;
 
@@ -157,7 +185,12 @@ function ProjectsPage({
   };
 
   const handleDelete = async () => {
-    if (!projectToDelete || !onDelete || !canManage || submitting) {
+    if (
+      !projectToDelete ||
+      !onDelete ||
+      !canManage ||
+      submitting
+    ) {
       return;
     }
 
@@ -167,8 +200,33 @@ function ProjectsPage({
     try {
       await onDelete(projectToDelete._id);
       setProjectToDelete(null);
+      setActiveFilter("Active");
     } catch (err) {
       setError(err.message || "Unable to deactivate project.");
+    } finally {
+      setSubmitting(false);
+    }
+  };
+
+  const handleActivate = async () => {
+    if (
+      !projectToActivate ||
+      !onActivate ||
+      !canManage ||
+      submitting
+    ) {
+      return;
+    }
+
+    setSubmitting(true);
+    setError("");
+
+    try {
+      await onActivate(projectToActivate._id);
+      setProjectToActivate(null);
+      setActiveFilter("Active");
+    } catch (err) {
+      setError(err.message || "Unable to activate project.");
     } finally {
       setSubmitting(false);
     }
@@ -209,7 +267,7 @@ function ProjectsPage({
 
         <div className="projects-summary-card">
           <span>Active Projects</span>
-          <strong>{activeProjects}</strong>
+          <strong>{activeProjects.length}</strong>
           <small>Currently active</small>
         </div>
 
@@ -220,10 +278,51 @@ function ProjectsPage({
         </div>
       </div>
 
+      {canManage && (
+        <div className="projects-tabs">
+          <button
+            type="button"
+            className={`projects-tab ${
+              activeFilter === "Active" ? "active" : ""
+            }`}
+            onClick={() => {
+              setActiveFilter("Active");
+              clearFilters();
+            }}
+          >
+            Active Projects
+            <span>{activeProjects.length}</span>
+          </button>
+
+          <button
+            type="button"
+            className={`projects-tab ${
+              activeFilter === "Deactivated" ? "active" : ""
+            }`}
+            onClick={() => {
+              setActiveFilter("Deactivated");
+              clearFilters();
+            }}
+          >
+            Deactivated Projects
+            <span>{deactivatedProjects.length}</span>
+          </button>
+        </div>
+      )}
+
       <div className="projects-list-heading">
         <div>
-          <h2>All Projects</h2>
-          <p>Browse and manage your projects.</p>
+          <h2>
+            {canManage && activeFilter === "Deactivated"
+              ? "Deactivated Projects"
+              : "Active Projects"}
+          </h2>
+
+          <p>
+            {canManage && activeFilter === "Deactivated"
+              ? "View and reactivate previously deactivated projects."
+              : "Browse and manage your active projects."}
+          </p>
         </div>
 
         <span>{filteredProjects.length} results</span>
@@ -301,32 +400,39 @@ function ProjectsPage({
         </button>
       </div>
 
-      {error && !showForm && !projectToDelete && (
-        <p className="form-error" role="alert">
-          {error}
-        </p>
-      )}
+      {error &&
+        !showForm &&
+        !projectToDelete &&
+        !projectToActivate && (
+          <p className="form-error" role="alert">
+            {error}
+          </p>
+        )}
 
       {filteredProjects.length === 0 ? (
         <EmptyState
-          title="No projects found"
+          title={
+            activeFilter === "Deactivated"
+              ? "No deactivated projects"
+              : "No projects found"
+          }
           message={
             search ||
             statusFilter !== "All" ||
             managerFilter !== "All"
               ? "Try changing your filters or clearing them."
-              : "Projects will appear here when they are available."
+              : activeFilter === "Deactivated"
+                ? "Deactivated projects will appear here."
+                : "Projects will appear here when they are available."
           }
           action={
-            canManage && projects.length === 0
+            canManage &&
+            activeFilter === "Active" &&
+            projects.length === 0
               ? openCreateForm
               : undefined
           }
-          actionLabel={
-            canManage && projects.length === 0
-              ? "Create Project"
-              : undefined
-          }
+          actionLabel="Create Project"
         />
       ) : (
         <div className="project-grid">
@@ -334,8 +440,21 @@ function ProjectsPage({
             <ProjectCard
               key={project._id}
               project={project}
-              onEdit={canManage ? openEditForm : undefined}
-              onDelete={canManage ? requestDelete : undefined}
+              onEdit={
+                canManage && project.isActive !== false
+                  ? openEditForm
+                  : undefined
+              }
+              onDelete={
+                canManage && project.isActive !== false
+                  ? requestDelete
+                  : undefined
+              }
+              onActivate={
+                canManage && project.isActive === false
+                  ? requestActivate
+                  : undefined
+              }
             />
           ))}
         </div>
@@ -370,12 +489,35 @@ function ProjectsPage({
         title="Deactivate Project"
         message={`Are you sure you want to deactivate "${
           projectToDelete?.projectName || "this project"
-        }"?`}
-        confirmText="Deactivate"
+        }"?
+
+All currently active tasks in this project will also be deactivated.`}
+        confirmText="Deactivate Project"
         isLoading={submitting}
         danger
       >
         {error && projectToDelete && (
+          <p className="form-error" role="alert">
+            {error}
+          </p>
+        )}
+      </ConfirmDialog>
+
+      <ConfirmDialog
+        isOpen={Boolean(projectToActivate)}
+        onClose={closeActivateDialog}
+        onConfirm={handleActivate}
+        title="Activate Project"
+        message={`Are you sure you want to activate "${
+          projectToActivate?.projectName || "this project"
+        }"?
+
+Previously deactivated tasks will remain deactivated. You can activate those tasks separately.`}
+        confirmText="Activate Project"
+        isLoading={submitting}
+        danger={false}
+      >
+        {error && projectToActivate && (
           <p className="form-error" role="alert">
             {error}
           </p>

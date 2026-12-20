@@ -344,18 +344,18 @@ function ProjectDetailsPage({
             <p>{projectMembers.length} assigned members</p>
           </div>
 
-          {canManage && (
-            <button
-              type="button"
-              className="btn btn-primary"
-              onClick={() => {
-                setActionError("");
-                setShowAddForm(true);
-              }}
-            >
-              + Add Team Member
-            </button>
-          )}
+          {canManage && project.isActive !== false && (
+  <button
+    type="button"
+    className="btn btn-primary"
+    onClick={() => {
+      setActionError("");
+      setShowAddForm(true);
+    }}
+  >
+    + Add Team Member
+  </button>
+)}
         </div>
 
         {actionError && !selectedTask && (
@@ -364,11 +364,16 @@ function ProjectDetailsPage({
           </p>
         )}
 
-        <ProjectMembers
-          members={projectMembers}
-          onRemove={canManage ? requestRemoveMember : undefined}
-          canManage={canManage}
-        />
+      <ProjectMembers
+        members={projectMembers}
+        onRemove={
+          canManage && project.isActive !== false
+            ? requestRemoveMember
+            : undefined
+        }
+        canManage={canManage && project.isActive !== false}
+      />
+
       </section>
 
       <TeamForm

@@ -51,6 +51,7 @@ function isOverdue(task) {
 }
 
 function KanbanTaskCard({
+  
   task,
   projects,
   canManage,
@@ -85,7 +86,11 @@ function KanbanTaskCard({
     task.originalDeadline;
 
   return (
-    <article className={`kanban-task-card ${!isActive ? "deactivated-task-card" : ""}`}>
+    <article
+      className={`kanban-task-card ${
+        !isActive ? "deactivated-task-card" : ""
+      }`}
+    >
       <div className="kanban-task-top">
         <span
           className={`task-priority priority-${(
@@ -177,25 +182,27 @@ function KanbanTaskCard({
           View Comments
         </button>
 
-        {canManage && isActive && (
-          <>
-            <button
-              type="button"
-              className="btn btn-secondary btn-small"
-              onClick={() => onEdit(task)}
-            >
-              Edit
-            </button>
+        {canManage &&
+          isActive &&
+          task.status !== "Completed" && (
+            <>
+              <button
+                type="button"
+                className="btn btn-secondary btn-small"
+                onClick={() => onEdit(task)}
+              >
+                Edit
+              </button>
 
-            <button
-              type="button"
-              className="btn btn-danger btn-small"
-              onClick={() => onDelete(task)}
-            >
-              Deactivate
-            </button>
-          </>
-        )}
+              <button
+                type="button"
+                className="btn btn-danger btn-small"
+                onClick={() => onDelete(task)}
+              >
+                Deactivate
+              </button>
+            </>
+          )}
 
         {canManage && !isActive && (
           <button
@@ -313,17 +320,22 @@ function TasksPage({
     canManage,
   ]);
 
-  const groupedTasks = useMemo(
-    () =>
-      TASK_STATUSES.reduce((groups, status) => {
-        groups[status] = filteredTasks.filter(
-          (task) => task.status === status
-        );
+  const groupedTasks = useMemo(() => {
+    const groups = TASK_STATUSES.reduce((result, status) => {
+      result[status] = [];
+      return result;
+    }, {});
 
-        return groups;
-      }, {}),
-    [filteredTasks]
-  );
+    filteredTasks.forEach((task) => {
+      const status = TASK_STATUSES.includes(task.status)
+        ? task.status
+        : "Not Started";
+
+      groups[status].push(task);
+    });
+
+    return groups;
+  }, [filteredTasks]);
 
   const clearFilters = () => {
     setSearch("");
@@ -353,7 +365,13 @@ function TasksPage({
   };
 
   const openEdit = (task) => {
-    if (!canManage || task.isActive === false) return;
+    if (
+      !canManage ||
+      task.isActive === false ||
+      task.status === "Completed"
+    ) {
+      return;
+    }
 
     setEditingTask(task);
 
@@ -458,7 +476,13 @@ function TasksPage({
   };
 
   const requestDelete = (task) => {
-    if (!canManage || task.isActive === false) return;
+    if (
+      !canManage ||
+      task.isActive === false ||
+      task.status === "Completed"
+    ) {
+      return;
+    }
 
     setError("");
     setTaskToDelete(task);
@@ -472,7 +496,14 @@ function TasksPage({
   };
 
   const confirmDelete = async () => {
-    if (!taskToDelete || !canManage || deleting) return;
+    if (
+      !taskToDelete ||
+      !canManage ||
+      deleting ||
+      taskToDelete.status === "Completed"
+    ) {
+      return;
+    }
 
     setDeleting(true);
     setError("");

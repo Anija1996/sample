@@ -31,3 +31,11 @@ export const deleteProject = (projectId, token) => {
     token,
   });
 };
+
+export const activateProject = (projectId, token) => {
+  return apiRequest(`/api/projects/${projectId}/activate`, {
+    method: "PATCH",
+    token,
+  });
+};
+

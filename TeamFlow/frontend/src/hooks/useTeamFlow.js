@@ -1,4 +1,3 @@
-
 import { useCallback, useEffect, useState } from "react";
 import { useAuth } from "./useAuth";
 
@@ -17,6 +16,7 @@ import {
   createProject,
   updateProject,
   deleteProject,
+  activateProject as activateProjectRequest,
 } from "../services/projectService";
 
 import {
@@ -116,17 +116,19 @@ function useTeamFlow() {
           : [];
 
       const memberResults = await Promise.all(
-        loadedProjects.map(async (project) => {
-          const result = await getProjectMembers(
-            project._id,
-            token
-          );
+        loadedProjects
+          .filter((project) => project.isActive !== false)
+          .map(async (project) => {
+            const result = await getProjectMembers(
+              project._id,
+              token
+            );
 
-          return extractList(result).map((member) => ({
-            ...member,
-            projectId: project._id,
-          }));
-        })
+            return extractList(result).map((member) => ({
+              ...member,
+              projectId: project._id,
+            }));
+          })
       );
 
       setProjects(loadedProjects);
@@ -217,7 +219,19 @@ function useTeamFlow() {
       await deleteProject(id, token);
       await loadWorkspace();
     } catch (err) {
-      setError(err.message || "Unable to delete project.");
+      setError(err.message || "Unable to deactivate project.");
+      throw err;
+    }
+  };
+
+  const activateProjectAction = async (id) => {
+    setError("");
+
+    try {
+      await activateProjectRequest(id, token);
+      await loadWorkspace();
+    } catch (err) {
+      setError(err.message || "Unable to activate project.");
       throw err;
     }
   };
@@ -344,11 +358,7 @@ function useTeamFlow() {
     setError("");
 
     try {
-      await addProjectMember(
-        { projectId, userId },
-        token
-      );
-
+      await addProjectMember({ projectId, userId }, token);
       await loadWorkspace();
     } catch (err) {
       setError(err.message || "Unable to add project member.");
@@ -477,6 +487,7 @@ function useTeamFlow() {
     createProject: createProjectAction,
     updateProject: updateProjectAction,
     deleteProject: deleteProjectAction,
+    activateProject: activateProjectAction,
 
     createTask: createTaskAction,
     updateTask: updateTaskAction,
