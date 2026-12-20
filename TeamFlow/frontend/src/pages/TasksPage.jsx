@@ -18,7 +18,7 @@ const emptyForm = {
   description: "",
   assignedTo: "",
   priority: "Medium",
-  status: "To Do",
+  status: "Not Started",
   originalDeadline: "",
   currentDeadline: "",
 };
@@ -100,7 +100,7 @@ function KanbanTaskCard({
           <select
             id={`task-status-${getId(task)}`}
             className="form-select"
-            value={task.status || "To Do"}
+            value={task.status || "Not Started"}
             onChange={(event) =>
               onStatusChange(getId(task), event.target.value)
             }

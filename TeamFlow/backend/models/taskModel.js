@@ -39,8 +39,8 @@ const taskSchema = new mongoose.Schema(
     },
     status: {
       type: String,
-      enum: ["To Do", "In Progress", "Completed"],
-      default: "To Do",
+      enum: ["Not Started", "To Do", "In Progress", "Completed"],
+      default: "Not Started",
     },
     originalDeadline: {
       type: Date,

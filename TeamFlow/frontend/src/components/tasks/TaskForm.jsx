@@ -49,6 +49,16 @@ function TaskForm({
     label: project.projectName,
   }));
 
+  const selectedProject = projects.find(
+    (project) => getId(project) === String(form.projectId)
+  );
+
+  const projectDeadline = selectedProject?.currentDeadline
+    ? new Date(selectedProject.currentDeadline)
+        .toISOString()
+        .slice(0, 10)
+    : "";
+
   return (
     <form className="form-layout teamflow-task-form" onSubmit={onSubmit}>
       <Field
@@ -114,32 +124,25 @@ function TaskForm({
           options={TASK_PRIORITIES}
         />
 
-        <Field
-          label="Status"
-          name="status"
-          type="select"
-          value={form.status || "To Do"}
-          onChange={onChange}
-          options={TASK_STATUSES}
-        />
+        {isEditing && (
+          <Field
+            label="Status"
+            name="status"
+            type="select"
+            value={form.status || "Not Started"}
+            onChange={onChange}
+            options={TASK_STATUSES}
+          />
+        )}
 
         <Field
-          label="Original Deadline"
-          name="originalDeadline"
+          label="Deadline"
+          name={isEditing ? "currentDeadline" : "deadline"}
           type="date"
-          value={form.originalDeadline || ""}
+          value={isEditing ? form.currentDeadline || "" : projectDeadline}
           onChange={onChange}
-          required
-          disabled={isEditing}
-        />
-
-        <Field
-          label="Current Deadline"
-          name="currentDeadline"
-          type="date"
-          value={form.currentDeadline || ""}
-          onChange={onChange}
-          required
+          required={isEditing}
+          disabled={!isEditing}
         />
       </div>
 

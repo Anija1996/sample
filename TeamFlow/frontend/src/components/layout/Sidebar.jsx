@@ -1,19 +1,12 @@
 
-import { NavLink, useNavigate } from "react-router-dom";
+import { NavLink } from "react-router-dom";
 import { NAVIGATION } from "../../constants";
 import { useAuth } from "../../hooks/useAuth";
 
 function Sidebar({ isOpen = false, onClose }) {
-  const { user, logout } = useAuth();
-  const navigate = useNavigate();
+  const { user } = useAuth();
 
   const navigation = NAVIGATION[user?.role] || [];
-
-  function handleLogout() {
-    logout();
-    navigate("/login", { replace: true });
-    onClose?.();
-  }
 
   return (
     <aside
@@ -45,26 +38,6 @@ function Sidebar({ isOpen = false, onClose }) {
             <span>{item.label}</span>
           </NavLink>
         ))}
-
-        <NavLink
-          to="/settings"
-          onClick={onClose}
-          className={({ isActive }) =>
-            isActive ? "active" : ""
-          }
-        >
-          <span className="sidebar-nav-icon">⚙</span>
-          <span>Settings</span>
-        </NavLink>
-
-        <button
-          type="button"
-          className="sidebar-logout"
-          onClick={handleLogout}
-        >
-          <span className="sidebar-nav-icon">↪</span>
-          <span>Logout</span>
-        </button>
       </nav>
     </aside>
   );

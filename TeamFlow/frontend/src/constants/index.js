@@ -14,6 +14,7 @@ export const PROJECT_STATUSES = [
 ];
 
 export const TASK_STATUSES = [
+  "Not Started",
   "To Do",
   "In Progress",
   "Completed",

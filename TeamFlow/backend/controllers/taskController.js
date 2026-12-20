@@ -6,7 +6,12 @@ const projectMemberModel = require("../models/projectMemberModel");
 const userModel = require("../models/userModel");
 const activityLogModel = require("../models/activityLogModel");
 
-const TASK_STATUSES = ["To Do", "In Progress", "Completed"];
+const TASK_STATUSES = [
+  "Not Started",
+  "To Do",
+  "In Progress",
+  "Completed",
+];
 
 const checkProjectAccess = async (projectId, user, session = null) => {
   let projectQuery = projectModel.findById(projectId);
@@ -59,15 +64,12 @@ const createTask = async (req, res, next) => {
       description,
       assignedTo,
       priority,
-      status,
-      originalDeadline,
-      currentDeadline,
     } = req.body;
 
-    if (!projectId || !title || !assignedTo || !originalDeadline) {
+    if (!projectId || !title || !assignedTo) {
       return res.status(400).json({
         success: false,
-        message: "Project, title, assigned member and deadline are required",
+        message: "Project, title and assigned member are required",
       });
     }
 
@@ -85,26 +87,12 @@ const createTask = async (req, res, next) => {
       typeof title !== "string" ||
       !title.trim() ||
       (description !== undefined && typeof description !== "string") ||
-      isNaN(new Date(originalDeadline).getTime()) ||
-      (currentDeadline !== undefined &&
-        isNaN(new Date(currentDeadline).getTime())) ||
       (priority !== undefined &&
-        !["Low", "Medium", "High"].includes(priority)) ||
-      (status !== undefined && !TASK_STATUSES.includes(status))
+        !["Low", "Medium", "High"].includes(priority))
     ) {
       return res.status(400).json({
         success: false,
-        message: "Please provide valid task details, status and dates",
-      });
-    }
-
-    const finalDeadline = currentDeadline || originalDeadline;
-
-    if (new Date(finalDeadline) < new Date(originalDeadline)) {
-      return res.status(400).json({
-        success: false,
-        message:
-          "Current deadline cannot be earlier than the original deadline",
+        message: "Please provide valid task details",
       });
     }
 
@@ -117,6 +105,13 @@ const createTask = async (req, res, next) => {
       return res.status(404).json({
         success: false,
         message: "Active project not found",
+      });
+    }
+
+    if (!project.currentDeadline) {
+      return res.status(400).json({
+        success: false,
+        message: "The project must have an end date",
       });
     }
 
@@ -157,7 +152,7 @@ const createTask = async (req, res, next) => {
       });
     }
 
-    const initialStatus = status || "To Do";
+    const projectDeadline = project.currentDeadline;
 
     const task = await taskModel.create({
       projectId,
@@ -166,11 +161,10 @@ const createTask = async (req, res, next) => {
       assignedTo,
       createdBy: req.user.id,
       priority,
-      status: initialStatus,
-      originalDeadline,
-      currentDeadline: finalDeadline,
-      completedAt:
-        initialStatus === "Completed" ? new Date() : null,
+      status: "Not Started",
+      originalDeadline: projectDeadline,
+      currentDeadline: projectDeadline,
+      completedAt: null,
     });
 
     await activityLogModel.create({

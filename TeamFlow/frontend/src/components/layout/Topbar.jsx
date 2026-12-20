@@ -248,7 +248,7 @@ function Topbar({
 
                 <button
                   type="button"
-                  onClick={() => openMenuPage("/settings")}
+                  onClick={() => openMenuPage("/change-password")}
                 >
                   <span className="profile-dropdown-icon">♧</span>
                   <span>Change Password</span>
