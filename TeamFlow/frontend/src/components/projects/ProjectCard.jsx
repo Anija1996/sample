@@ -1,3 +1,4 @@
+
 import { Link } from "react-router-dom";
 import { formatDate } from "../../utils/dateUtils";
 import StatusBadge from "../common/StatusBadge";
@@ -29,13 +30,30 @@ function ProjectCard({
       <div className="project-card-top">
         <div className="project-card-symbol">▣</div>
 
-        <StatusBadge status={project.status} />
+        <div className="project-card-status-group">
+          <StatusBadge status={project.status} />
 
-        {!isActive && (
-          <span className="task-overdue-label">
-            Deactivated
-          </span>
-        )}
+          {!isActive && (
+            <span
+              className="project-deactivated-badge"
+              style={{
+                display: "inline-flex",
+                alignItems: "center",
+                justifyContent: "center",
+                padding: "5px 10px",
+                borderRadius: "20px",
+                backgroundColor: "#eee4d8",
+                color: "#79532f",
+                border: "1px solid #d8c4aa",
+                fontSize: "11px",
+                fontWeight: 700,
+                whiteSpace: "nowrap",
+              }}
+            >
+              Deactivated
+            </span>
+          )}
+        </div>
       </div>
 
       <h3>{project.projectName}</h3>

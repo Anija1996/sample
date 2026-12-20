@@ -1,3 +1,4 @@
+
 const mongoose = require("mongoose");
 const projectModel = require("../models/projectModel");
 const taskModel = require("../models/taskModel");
@@ -140,8 +141,6 @@ const createProject = async (req, res, next) => {
 
 const getProjects = async (req, res, next) => {
   try {
-    // Project Managers can see both active and deactivated projects.
-    // Admins and Team Members see active projects only.
     let filter = {};
 
     if (req.user.role !== "Project Manager") {
@@ -198,7 +197,7 @@ const getProjectById = async (req, res, next) => {
 
     if (
       req.user.role === "Project Manager" &&
-      project.projectManager._id.toString() === req.user.id
+      project.projectManager?._id.toString() === req.user.id
     ) {
       allowed = true;
     }
@@ -220,9 +219,34 @@ const getProjectById = async (req, res, next) => {
       });
     }
 
+    const taskFilter = {
+      projectId: project._id,
+    };
+
+    if (req.user.role === "Team Member") {
+      taskFilter.isActive = true;
+      taskFilter.assignedTo = req.user.id;
+    }
+
+    const projectTasks = await taskModel
+      .find(taskFilter)
+      .populate("assignedTo", "-password")
+      .populate("createdBy", "-password")
+      .populate({
+        path: "projectId",
+        populate: {
+          path: "projectManager",
+          select: "-password",
+        },
+      })
+      .sort({ createdAt: -1 });
+
     res.status(200).json({
       success: true,
-      data: project,
+      data: {
+        ...project.toObject(),
+        tasks: projectTasks,
+      },
     });
   } catch (error) {
     next(error);
@@ -294,6 +318,13 @@ const updateProject = async (req, res, next) => {
     }
 
     if (description !== undefined) {
+      if (typeof description !== "string") {
+        return res.status(400).json({
+          success: false,
+          message: "Please provide a valid project description",
+        });
+      }
+
       updates.description = description;
     }
 
@@ -367,39 +398,81 @@ const updateProject = async (req, res, next) => {
       });
     }
 
-    const oldDeadline = project.currentDeadline;
-    const oldManager = project.projectManager.toString();
+    const oldValues = {
+      projectName: project.projectName,
+      description: project.description || "",
+      startDate: project.startDate,
+      currentDeadline: project.currentDeadline,
+      projectManager: project.projectManager.toString(),
+    };
 
     Object.assign(project, updates);
     await project.save();
 
+    const activityEntries = [];
+
+    if (oldValues.projectName !== project.projectName) {
+      activityEntries.push({
+        activityType: "Project Name Updated",
+        description: `Project name changed from "${oldValues.projectName}" to "${project.projectName}"`,
+        oldValue: oldValues.projectName,
+        newValue: project.projectName,
+      });
+    }
+
+    if (oldValues.description !== (project.description || "")) {
+      activityEntries.push({
+        activityType: "Project Description Updated",
+        description: `Description for "${project.projectName}" was updated`,
+        oldValue: oldValues.description,
+        newValue: project.description || "",
+      });
+    }
+
     if (
-      currentDeadline !== undefined &&
-      new Date(oldDeadline).getTime() !==
-        new Date(project.currentDeadline).getTime()
+      getDateOnly(oldValues.startDate) !==
+      getDateOnly(project.startDate)
     ) {
-      await activityLogModel.create({
-        projectId: project._id,
-        performedBy: req.user.id,
+      activityEntries.push({
+        activityType: "Project Start Date Updated",
+        description: `Start date for "${project.projectName}" was changed`,
+        oldValue: oldValues.startDate,
+        newValue: project.startDate,
+      });
+    }
+
+    if (
+      new Date(oldValues.currentDeadline).getTime() !==
+      new Date(project.currentDeadline).getTime()
+    ) {
+      activityEntries.push({
         activityType: "Project Deadline Updated",
         description: `The deadline for "${project.projectName}" was changed`,
-        oldValue: oldDeadline,
+        oldValue: oldValues.currentDeadline,
         newValue: project.currentDeadline,
       });
     }
 
     if (
-      projectManager !== undefined &&
-      oldManager !== project.projectManager.toString()
+      oldValues.projectManager !==
+      project.projectManager.toString()
     ) {
-      await activityLogModel.create({
-        projectId: project._id,
-        performedBy: req.user.id,
+      activityEntries.push({
         activityType: "Project Manager Changed",
         description: `The Project Manager for "${project.projectName}" was changed`,
-        oldValue: oldManager,
-        newValue: project.projectManager,
+        oldValue: oldValues.projectManager,
+        newValue: project.projectManager.toString(),
       });
+    }
+
+    if (activityEntries.length > 0) {
+      await activityLogModel.insertMany(
+        activityEntries.map((entry) => ({
+          projectId: project._id,
+          performedBy: req.user.id,
+          ...entry,
+        }))
+      );
     }
 
     res.status(200).json({
@@ -447,7 +520,6 @@ const deleteProject = async (req, res, next) => {
     project.isActive = false;
     await project.save();
 
-    // Deactivate all currently active tasks belonging to this project.
     await taskModel.updateMany(
       {
         projectId: project._id,

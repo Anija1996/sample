@@ -15,6 +15,8 @@ function TeamPage({
   canManage = false,
 }) {
   const [search, setSearch] = useState("");
+  const [projectFilter, setProjectFilter] = useState("All");
+
   const [memberToRemove, setMemberToRemove] = useState(null);
   const [removing, setRemoving] = useState(false);
   const [removeError, setRemoveError] = useState("");
@@ -27,11 +29,12 @@ function TeamPage({
         record.projectId;
 
       const project = projects.find(
-        (item) => String(item._id) === String(projectId)
+        (item) => String(getId(item)) === String(projectId)
       );
 
       return {
         ...record,
+        projectId: String(projectId || ""),
         projectName:
           project?.projectName ||
           record.projectId?.projectName ||
@@ -40,25 +43,57 @@ function TeamPage({
     });
   }, [members, projects]);
 
+  const projectOptions = useMemo(() => {
+    const projectMap = new Map();
+
+    membersWithProjectNames.forEach((record) => {
+      if (
+        record.projectId &&
+        record.projectName !== "Unknown project"
+      ) {
+        projectMap.set(record.projectId, record.projectName);
+      }
+    });
+
+    return Array.from(projectMap, ([id, name]) => ({
+      id,
+      name,
+    })).sort((a, b) => a.name.localeCompare(b.name));
+  }, [membersWithProjectNames]);
+
   const filteredMembers = useMemo(() => {
     const query = search.trim().toLowerCase();
-
-    if (!query) return membersWithProjectNames;
 
     return membersWithProjectNames.filter((record) => {
       const member =
         record.userId || record.user || record;
 
-      return [
-        getName(member),
-        member.email || "",
-        member.designation || "",
-        record.projectName || "",
-      ].some((value) =>
-        String(value).toLowerCase().includes(query)
-      );
+      const matchesProject =
+        projectFilter === "All" ||
+        record.projectId === projectFilter;
+
+      const matchesSearch =
+        !query ||
+        [
+          getName(member),
+          member.email || "",
+          member.designation || "",
+          record.projectName || "",
+        ].some((value) =>
+          String(value).toLowerCase().includes(query)
+        );
+
+      return matchesProject && matchesSearch;
     });
-  }, [membersWithProjectNames, search]);
+  }, [membersWithProjectNames, search, projectFilter]);
+
+  const hasActiveFilters =
+    search.trim() !== "" || projectFilter !== "All";
+
+  const clearFilters = () => {
+    setSearch("");
+    setProjectFilter("All");
+  };
 
   const requestRemove = (memberId) => {
     const record = membersWithProjectNames.find(
@@ -125,23 +160,63 @@ function TeamPage({
         </div>
 
         <div>
-          <span>Search Results</span>
+          <span>Matching Results</span>
           <strong>{filteredMembers.length}</strong>
         </div>
       </div>
 
       <div className="team-search">
-        <SearchBar
-          value={search}
-          onChange={setSearch}
-          placeholder="Search by name, email or project..."
-        />
+        <div className="team-filter-search">
+          <label>Search Team Members</label>
+
+          <SearchBar
+            value={search}
+            onChange={setSearch}
+            placeholder="Search by name, email or project..."
+          />
+        </div>
+
+        <div className="team-filter-project">
+          <label htmlFor="team-project-filter">
+            Filter by Project
+          </label>
+
+          <select
+            id="team-project-filter"
+            className="form-select"
+            value={projectFilter}
+            onChange={(event) =>
+              setProjectFilter(event.target.value)
+            }
+          >
+            <option value="All">All Projects</option>
+
+            {projectOptions.map((project) => (
+              <option key={project.id} value={project.id}>
+                {project.name}
+              </option>
+            ))}
+          </select>
+        </div>
+
+        <button
+          type="button"
+          className="btn btn-secondary"
+          onClick={clearFilters}
+          disabled={!hasActiveFilters}
+        >
+          Clear Filters
+        </button>
       </div>
 
       {filteredMembers.length === 0 ? (
         <EmptyState
           title="No team members found"
-          message="There are no matching team members in this project workspace."
+          message={
+            hasActiveFilters
+              ? "No team members match your search or selected project. Try clearing the filters."
+              : "There are no team members in this project workspace."
+          }
         />
       ) : (
         <TeamTable

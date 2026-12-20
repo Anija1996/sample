@@ -1,3 +1,4 @@
+
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { Link, useParams } from "react-router-dom";
 
@@ -107,16 +108,18 @@ function ProjectDetailsPage({
     });
   }, [details, members, projectId]);
 
-  const projectTasks = useMemo(
-    () =>
-      tasks.filter((task) => {
-        const taskProjectId =
-          task.projectId?._id || task.projectId;
+  const projectTasks = useMemo(() => {
+    if (Array.isArray(details?.tasks)) {
+      return details.tasks;
+    }
 
-        return String(taskProjectId) === String(projectId);
-      }),
-    [tasks, projectId]
-  );
+    return tasks.filter((task) => {
+      const taskProjectId =
+        task.projectId?._id || task.projectId;
+
+      return String(taskProjectId) === String(projectId);
+    });
+  }, [details, tasks, projectId]);
 
   const eligibleUsers = useMemo(() => {
     const existingIds = new Set(projectMembers.map(getMemberUserId));
@@ -282,6 +285,11 @@ function ProjectDetailsPage({
           <div className="project-details-heading-row">
             <h1>{project.projectName}</h1>
             <StatusBadge status={project.status} />
+            {project.isActive === false && (
+              <span className="project-deactivated-badge">
+                Deactivated
+              </span>
+            )}
           </div>
 
           <p>
@@ -345,17 +353,17 @@ function ProjectDetailsPage({
           </div>
 
           {canManage && project.isActive !== false && (
-  <button
-    type="button"
-    className="btn btn-primary"
-    onClick={() => {
-      setActionError("");
-      setShowAddForm(true);
-    }}
-  >
-    + Add Team Member
-  </button>
-)}
+            <button
+              type="button"
+              className="btn btn-primary"
+              onClick={() => {
+                setActionError("");
+                setShowAddForm(true);
+              }}
+            >
+              + Add Team Member
+            </button>
+          )}
         </div>
 
         {actionError && !selectedTask && (
@@ -364,16 +372,15 @@ function ProjectDetailsPage({
           </p>
         )}
 
-      <ProjectMembers
-        members={projectMembers}
-        onRemove={
-          canManage && project.isActive !== false
-            ? requestRemoveMember
-            : undefined
-        }
-        canManage={canManage && project.isActive !== false}
-      />
-
+        <ProjectMembers
+          members={projectMembers}
+          onRemove={
+            canManage && project.isActive !== false
+              ? requestRemoveMember
+              : undefined
+          }
+          canManage={canManage && project.isActive !== false}
+        />
       </section>
 
       <TeamForm
@@ -407,7 +414,9 @@ function ProjectDetailsPage({
         <div className="section-heading">
           <div>
             <h2>Project Tasks</h2>
-            <p>Tasks associated with this project.</p>
+            <p>
+              Tasks associated with this project, including deactivated tasks.
+            </p>
           </div>
         </div>
 

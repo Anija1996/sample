@@ -1,4 +1,3 @@
-
 import { useMemo, useState } from "react";
 
 import TaskForm from "../components/tasks/TaskForm";
@@ -33,15 +32,82 @@ function getDateValue(value) {
     : date.toISOString().slice(0, 10);
 }
 
-function isOverdue(task) {
-  const deadline =
-    task.projectId?.currentDeadline ||
+function getTaskProject(task, projects = []) {
+  const populatedProject =
+    task.projectId && typeof task.projectId === "object"
+      ? task.projectId
+      : null;
+
+  const projectId = getId(task.projectId);
+
+  const matchingProject = projects.find(
+    (project) => String(getId(project)) === String(projectId)
+  );
+
+  return populatedProject || matchingProject || null;
+}
+
+function getProjectManagerName(task, projects = []) {
+  const project = getTaskProject(task, projects);
+  const manager =
+    project?.projectManager ||
+    project?.projectManagerId ||
+    null;
+
+  if (manager && typeof manager === "object") {
+    return manager.name || manager.fullName || manager.email || "—";
+  }
+
+  return "—";
+}
+
+function getProjectName(task, projects = []) {
+  const project = getTaskProject(task, projects);
+
+  return (
+    project?.projectName ||
+    project?.name ||
+    "Unknown project"
+  );
+}
+
+function getAssignedName(task) {
+  const assignedTo = task.assignedTo;
+
+  if (assignedTo && typeof assignedTo === "object") {
+    return (
+      assignedTo.name ||
+      assignedTo.fullName ||
+      assignedTo.email ||
+      "Unassigned"
+    );
+  }
+
+  return "Unassigned";
+}
+
+function getTaskDeadline(task) {
+  const project = getTaskProject(task);
+
+  return (
     task.currentDeadline ||
-    task.originalDeadline;
+    task.deadline ||
+    project?.currentDeadline ||
+    task.originalDeadline ||
+    project?.originalDeadline ||
+    null
+  );
+}
+
+function isOverdue(task) {
+  const deadline = getTaskDeadline(task);
 
   if (!deadline || task.status === "Completed") return false;
 
   const deadlineDate = new Date(deadline);
+
+  if (Number.isNaN(deadlineDate.getTime())) return false;
+
   deadlineDate.setHours(0, 0, 0, 0);
 
   const today = new Date();
@@ -51,7 +117,6 @@ function isOverdue(task) {
 }
 
 function KanbanTaskCard({
-  
   task,
   projects,
   canManage,
@@ -65,25 +130,15 @@ function KanbanTaskCard({
 }) {
   const isActive = task.isActive !== false;
 
-  const projectName =
-    task.projectId?.projectName || "Unknown project";
-
-  const assignedName =
-    task.assignedTo?.name || "Unassigned";
-
-  const project = projects.find(
-    (item) => getId(item) === getId(task.projectId)
+  const projectName = getProjectName(task, projects);
+  const assignedName = getAssignedName(task);
+  const projectManagerName = getProjectManagerName(
+    task,
+    projects
   );
 
-  const projectManagerName =
-    project?.projectManager?.name || "—";
-
   const overdue = isOverdue(task);
-
-  const deadline =
-    task.projectId?.currentDeadline ||
-    task.currentDeadline ||
-    task.originalDeadline;
+  const deadline = getTaskDeadline(task);
 
   return (
     <article
@@ -138,7 +193,7 @@ function KanbanTaskCard({
         <div>
           <span>Deadline</span>
           <strong className={overdue ? "overdue-text" : ""}>
-            {formatDate(deadline)}
+            {deadline ? formatDate(deadline) : "Not set"}
           </strong>
         </div>
       </div>
@@ -262,18 +317,12 @@ function TasksPage({
     const query = search.trim().toLowerCase();
 
     return tasks.filter((task) => {
-      const projectName =
-        task.projectId?.projectName || "";
-
-      const assignedName =
-        task.assignedTo?.name || "";
-
-      const project = projects.find(
-        (item) => getId(item) === getId(task.projectId)
+      const projectName = getProjectName(task, projects);
+      const assignedName = getAssignedName(task);
+      const projectManagerName = getProjectManagerName(
+        task,
+        projects
       );
-
-      const projectManagerName =
-        project?.projectManager?.name || "";
 
       const matchesActive =
         !canManage ||
@@ -301,7 +350,7 @@ function TasksPage({
 
       const matchesProject =
         projectFilter === "All" ||
-        getId(task.projectId) === projectFilter;
+        String(getId(task.projectId)) === projectFilter;
 
       return (
         matchesActive &&
@@ -386,8 +435,8 @@ function TasksPage({
         task.originalDeadline
       ),
       currentDeadline: getDateValue(
-        task.projectId?.currentDeadline ||
-        task.currentDeadline
+        task.currentDeadline ||
+        task.projectId?.currentDeadline
       ),
     });
 

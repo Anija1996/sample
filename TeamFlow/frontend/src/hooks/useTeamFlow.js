@@ -1,3 +1,4 @@
+
 import { useCallback, useEffect, useState } from "react";
 import { useAuth } from "./useAuth";
 
@@ -179,6 +180,9 @@ function useTeamFlow() {
         return {
           project,
           members: projectMembers,
+          tasks: Array.isArray(project?.tasks)
+            ? project.tasks
+            : [],
         };
       } catch (err) {
         setError(err.message || "Unable to load project details.");

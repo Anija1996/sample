@@ -11556,3 +11556,30 @@ body,
     width: 100%;
   }
 }
+
+.project-card-statuses {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.project-deactivated-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 5px 10px;
+  border: 1px solid #c9a98c;
+  border-radius: 20px;
+  background: #eee0d2;
+  color: #754b2b;
+  font-size: 11px;
+  font-weight: 700;
+}
+
+.project-deactivated-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: #98613a;
+}
