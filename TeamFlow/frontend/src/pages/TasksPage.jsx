@@ -1,3 +1,4 @@
+
 import { useMemo, useState } from "react";
 
 import TaskForm from "../components/tasks/TaskForm";
@@ -58,8 +59,11 @@ function KanbanTaskCard({
   onStatusChange,
   onEdit,
   onDelete,
+  onActivate,
   onComments,
 }) {
+  const isActive = task.isActive !== false;
+
   const projectName =
     task.projectId?.projectName || "Unknown project";
 
@@ -81,7 +85,7 @@ function KanbanTaskCard({
     task.originalDeadline;
 
   return (
-    <article className="kanban-task-card">
+    <article className={`kanban-task-card ${!isActive ? "deactivated-task-card" : ""}`}>
       <div className="kanban-task-top">
         <span
           className={`task-priority priority-${(
@@ -91,7 +95,13 @@ function KanbanTaskCard({
           {task.priority || "Medium"} Priority
         </span>
 
-        {overdue && (
+        {!isActive && (
+          <span className="task-overdue-label">
+            Deactivated
+          </span>
+        )}
+
+        {isActive && overdue && (
           <span className="task-overdue-label">
             Overdue
           </span>
@@ -128,7 +138,7 @@ function KanbanTaskCard({
         </div>
       </div>
 
-      {canUpdateStatus && (
+      {isActive && canUpdateStatus && (
         <div className="kanban-status-control">
           <label htmlFor={`task-status-${getId(task)}`}>
             Change Status
@@ -167,7 +177,7 @@ function KanbanTaskCard({
           View Comments
         </button>
 
-        {canManage && (
+        {canManage && isActive && (
           <>
             <button
               type="button"
@@ -186,6 +196,16 @@ function KanbanTaskCard({
             </button>
           </>
         )}
+
+        {canManage && !isActive && (
+          <button
+            type="button"
+            className="btn btn-primary btn-small"
+            onClick={() => onActivate(task)}
+          >
+            Activate
+          </button>
+        )}
       </div>
     </article>
   );
@@ -198,6 +218,7 @@ function TasksPage({
   onCreate,
   onEdit,
   onDelete,
+  onActivate,
   canManage = false,
   canUpdateStatus = false,
   onStatusChange,
@@ -211,6 +232,7 @@ function TasksPage({
   const [search, setSearch] = useState("");
   const [priorityFilter, setPriorityFilter] = useState("All");
   const [projectFilter, setProjectFilter] = useState("All");
+  const [activeFilter, setActiveFilter] = useState("Active");
 
   const [showForm, setShowForm] = useState(false);
   const [editingTask, setEditingTask] = useState(null);
@@ -218,11 +240,15 @@ function TasksPage({
 
   const [selectedTask, setSelectedTask] = useState(null);
   const [taskToDelete, setTaskToDelete] = useState(null);
+  const [taskToActivate, setTaskToActivate] = useState(null);
 
   const [saving, setSaving] = useState(false);
   const [deleting, setDeleting] = useState(false);
+  const [activating, setActivating] = useState(false);
+
   const [statusUpdatingTaskId, setStatusUpdatingTaskId] =
     useState(null);
+
   const [error, setError] = useState("");
 
   const filteredTasks = useMemo(() => {
@@ -241,6 +267,12 @@ function TasksPage({
 
       const projectManagerName =
         project?.projectManager?.name || "";
+
+      const matchesActive =
+        !canManage ||
+        (activeFilter === "Active"
+          ? task.isActive !== false
+          : task.isActive === false);
 
       const matchesSearch =
         !query ||
@@ -265,6 +297,7 @@ function TasksPage({
         getId(task.projectId) === projectFilter;
 
       return (
+        matchesActive &&
         matchesSearch &&
         matchesPriority &&
         matchesProject
@@ -276,6 +309,8 @@ function TasksPage({
     search,
     priorityFilter,
     projectFilter,
+    activeFilter,
+    canManage,
   ]);
 
   const groupedTasks = useMemo(
@@ -318,7 +353,7 @@ function TasksPage({
   };
 
   const openEdit = (task) => {
-    if (!canManage) return;
+    if (!canManage || task.isActive === false) return;
 
     setEditingTask(task);
 
@@ -423,7 +458,7 @@ function TasksPage({
   };
 
   const requestDelete = (task) => {
-    if (!canManage) return;
+    if (!canManage || task.isActive === false) return;
 
     setError("");
     setTaskToDelete(task);
@@ -452,6 +487,36 @@ function TasksPage({
     }
   };
 
+  const requestActivate = (task) => {
+    if (!canManage || task.isActive !== false) return;
+
+    setError("");
+    setTaskToActivate(task);
+  };
+
+  const closeActivateDialog = () => {
+    if (activating) return;
+
+    setTaskToActivate(null);
+    setError("");
+  };
+
+  const confirmActivate = async () => {
+    if (!taskToActivate || !canManage || activating) return;
+
+    setActivating(true);
+    setError("");
+
+    try {
+      await onActivate?.(getId(taskToActivate));
+      setTaskToActivate(null);
+    } catch (err) {
+      setError(err.message || "Unable to activate task.");
+    } finally {
+      setActivating(false);
+    }
+  };
+
   return (
     <div className="page-container tasks-page">
       <div className="page-heading">
@@ -462,7 +527,7 @@ function TasksPage({
           </p>
         </div>
 
-        {canManage && (
+        {canManage && activeFilter === "Active" && (
           <button
             type="button"
             className="btn btn-primary"
@@ -472,6 +537,30 @@ function TasksPage({
           </button>
         )}
       </div>
+
+      {canManage && (
+        <div className="task-activation-filter">
+          <button
+            type="button"
+            className={`task-filter-tab ${
+              activeFilter === "Active" ? "active" : ""
+            }`}
+            onClick={() => setActiveFilter("Active")}
+          >
+            Active Tasks
+          </button>
+
+          <button
+            type="button"
+            className={`task-filter-tab ${
+              activeFilter === "Deactivated" ? "active" : ""
+            }`}
+            onClick={() => setActiveFilter("Deactivated")}
+          >
+            Deactivated Tasks
+          </button>
+        </div>
+      )}
 
       <div className="kanban-filters">
         <div className="kanban-search">
@@ -553,10 +642,26 @@ function TasksPage({
 
       {filteredTasks.length === 0 ? (
         <EmptyState
-          title="No tasks found"
-          message="There are no tasks matching your filters."
-          action={canManage ? openCreate : undefined}
-          actionLabel={canManage ? "Create Task" : undefined}
+          title={
+            activeFilter === "Deactivated"
+              ? "No deactivated tasks"
+              : "No tasks found"
+          }
+          message={
+            activeFilter === "Deactivated"
+              ? "There are no deactivated tasks matching your filters."
+              : "There are no tasks matching your filters."
+          }
+          action={
+            canManage && activeFilter === "Active"
+              ? openCreate
+              : undefined
+          }
+          actionLabel={
+            canManage && activeFilter === "Active"
+              ? "Create Task"
+              : undefined
+          }
         />
       ) : (
         <div className="kanban-board">
@@ -595,6 +700,7 @@ function TasksPage({
                       onStatusChange={handleStatusChange}
                       onEdit={openEdit}
                       onDelete={requestDelete}
+                      onActivate={requestActivate}
                       onComments={openComments}
                     />
                   ))
@@ -658,12 +764,31 @@ function TasksPage({
         onClose={closeDeleteDialog}
         onConfirm={confirmDelete}
         title="Deactivate Task"
-        message={`Are you sure you want to permanently deactivate "${
+        message={`Are you sure you want to deactivate "${
           taskToDelete?.title || "this task"
         }"?`}
         confirmText="Deactivate Task"
         isLoading={deleting}
         danger
+      >
+        {error && (
+          <p className="form-error" role="alert">
+            {error}
+          </p>
+        )}
+      </ConfirmDialog>
+
+      <ConfirmDialog
+        isOpen={Boolean(taskToActivate)}
+        onClose={closeActivateDialog}
+        onConfirm={confirmActivate}
+        title="Activate Task"
+        message={`Are you sure you want to activate "${
+          taskToActivate?.title || "this task"
+        }"?`}
+        confirmText="Activate Task"
+        isLoading={activating}
+        danger={false}
       >
         {error && (
           <p className="form-error" role="alert">

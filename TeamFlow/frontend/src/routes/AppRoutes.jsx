@@ -1,3 +1,4 @@
+
 import { Navigate, Route, Routes } from "react-router-dom";
 
 import { useAuth } from "../hooks/useAuth";
@@ -61,7 +62,7 @@ function getDashboardCards(user, data) {
   }).length;
 
   const activeProjects = projects.filter(
-  (project) => project.isActive !== false
+    (project) => project.isActive !== false
   ).length;
 
   if (user?.role === "Admin") {
@@ -177,6 +178,7 @@ function WorkspaceRoutes() {
                   onCreate={data.createTask}
                   onEdit={data.updateTask}
                   onDelete={data.deleteTask}
+                  onActivate={data.activateTask}
                   onStatusChange={data.updateTaskStatus}
                   onLoadComments={data.loadTaskComments}
                   comments={data.taskComments}

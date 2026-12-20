@@ -1,3 +1,4 @@
+
 import { useCallback, useEffect, useState } from "react";
 import { useAuth } from "./useAuth";
 
@@ -24,6 +25,7 @@ import {
   updateTask,
   updateTaskStatus as updateTaskStatusRequest,
   deleteTask,
+  activateTask as activateTaskRequest,
   getTaskComments,
   addTaskComment,
   updateTaskComment,
@@ -78,9 +80,16 @@ function useTeamFlow() {
     setError("");
 
     try {
+      const taskRequests = isManager
+        ? [
+            getTasks(token, { isActive: true }),
+            getTasks(token, { isActive: false }),
+          ]
+        : [getTasks(token)];
+
       const requests = [
         getProjects(token),
-        getTasks(token),
+        Promise.all(taskRequests),
         getActivityLogs(token),
       ];
 
@@ -91,7 +100,14 @@ function useTeamFlow() {
       const results = await Promise.all(requests);
 
       const loadedProjects = extractList(results[0]);
-      const loadedTasks = extractList(results[1]);
+
+      const loadedTasks = isManager
+        ? [
+            ...extractList(results[1][0]),
+            ...extractList(results[1][1]),
+          ]
+        : extractList(results[1]);
+
       const loadedActivities = extractList(results[2]);
 
       const loadedUsers =
@@ -163,9 +179,7 @@ function useTeamFlow() {
           members: projectMembers,
         };
       } catch (err) {
-        setError(
-          err.message || "Unable to load project details."
-        );
+        setError(err.message || "Unable to load project details.");
         throw err;
       }
     },
@@ -239,7 +253,19 @@ function useTeamFlow() {
       await deleteTask(id, token);
       await loadWorkspace();
     } catch (err) {
-      setError(err.message || "Unable to delete task.");
+      setError(err.message || "Unable to deactivate task.");
+      throw err;
+    }
+  };
+
+  const activateTaskAction = async (id) => {
+    setError("");
+
+    try {
+      await activateTaskRequest(id, token);
+      await loadWorkspace();
+    } catch (err) {
+      setError(err.message || "Unable to activate task.");
       throw err;
     }
   };
@@ -455,6 +481,7 @@ function useTeamFlow() {
     createTask: createTaskAction,
     updateTask: updateTaskAction,
     deleteTask: deleteTaskAction,
+    activateTask: activateTaskAction,
     updateTaskStatus,
 
     createUser: createUserAction,

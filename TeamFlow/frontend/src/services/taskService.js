@@ -1,7 +1,20 @@
+
 import { apiRequest } from "./api";
 
-export const getTasks = (token) =>
-  apiRequest("/api/tasks", { token });
+export const getTasks = (token, filters = {}) => {
+  const query = new URLSearchParams();
+
+  if (filters.isActive !== undefined) {
+    query.set("isActive", String(filters.isActive));
+  }
+
+  const queryString = query.toString();
+
+  return apiRequest(
+    `/api/tasks${queryString ? `?${queryString}` : ""}`,
+    { token }
+  );
+};
 
 export const getTaskById = (taskId, token) =>
   apiRequest(`/api/tasks/${taskId}`, { token });
@@ -30,6 +43,12 @@ export const updateTaskStatus = (taskId, status, token) =>
 export const deleteTask = (taskId, token) =>
   apiRequest(`/api/tasks/${taskId}`, {
     method: "DELETE",
+    token,
+  });
+
+export const activateTask = (taskId, token) =>
+  apiRequest(`/api/tasks/${taskId}/activate`, {
+    method: "PATCH",
     token,
   });
 
