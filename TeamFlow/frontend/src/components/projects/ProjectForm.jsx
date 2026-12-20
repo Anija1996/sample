@@ -24,6 +24,14 @@ function getDateValue(value) {
     : date.toISOString().slice(0, 10);
 }
 
+function getTodayDateValue() {
+  const today = new Date();
+
+  return `${today.getFullYear()}-${String(
+    today.getMonth() + 1
+  ).padStart(2, "0")}-${String(today.getDate()).padStart(2, "0")}`;
+}
+
 function getInitialForm(project) {
   if (!project) return initialForm;
 
@@ -51,12 +59,17 @@ function ProjectForm({
   const [form, setForm] = useState(() => getInitialForm(project));
   const [error, setError] = useState("");
 
+  const today = getTodayDateValue();
+
   const updateField = (event) => {
     const { name, value } = event.target;
 
     setForm((previous) => ({
       ...previous,
       [name]: value,
+      ...(name === "originalDeadline" && !project
+        ? { currentDeadline: value }
+        : {}),
     }));
   };
 
@@ -74,12 +87,18 @@ function ProjectForm({
       return;
     }
 
+    if (!project && form.startDate < today) {
+      setError("Project start date cannot be in the past.");
+      return;
+    }
+
     if (form.originalDeadline < form.startDate) {
       setError("Original deadline cannot be before the start date.");
       return;
     }
 
     if (
+      project &&
       form.currentDeadline &&
       form.currentDeadline < form.startDate
     ) {
@@ -88,6 +107,7 @@ function ProjectForm({
     }
 
     if (
+      project &&
       form.currentDeadline &&
       form.currentDeadline < form.originalDeadline
     ) {
@@ -105,13 +125,15 @@ function ProjectForm({
         projectName: form.projectName.trim(),
         description: form.description.trim(),
         startDate: form.startDate,
-        currentDeadline:
-          form.currentDeadline || form.originalDeadline,
-        status: form.status,
+        status: project ? form.status : "Not Started",
       };
 
-      if (!project) {
+      if (project) {
+        payload.currentDeadline =
+          form.currentDeadline || form.originalDeadline;
+      } else {
         payload.originalDeadline = form.originalDeadline;
+        payload.currentDeadline = form.originalDeadline;
       }
 
       if (isAdmin) {
@@ -172,6 +194,7 @@ function ProjectForm({
           type="date"
           value={form.startDate}
           onChange={updateField}
+          min={!project ? today : undefined}
           required
         />
 
@@ -181,26 +204,32 @@ function ProjectForm({
           type="date"
           value={form.originalDeadline}
           onChange={updateField}
+          min={form.startDate || today}
           required
           disabled={Boolean(project)}
         />
 
-        <Field
-          label="Current Deadline"
-          name="currentDeadline"
-          type="date"
-          value={form.currentDeadline}
-          onChange={updateField}
-        />
+        {project && (
+          <>
+            <Field
+              label="Current Deadline"
+              name="currentDeadline"
+              type="date"
+              value={form.currentDeadline}
+              onChange={updateField}
+              min={form.originalDeadline || form.startDate}
+            />
 
-        <Field
-          label="Status"
-          name="status"
-          type="select"
-          value={form.status}
-          onChange={updateField}
-          options={PROJECT_STATUSES}
-        />
+            <Field
+              label="Status"
+              name="status"
+              type="select"
+              value={form.status}
+              onChange={updateField}
+              options={PROJECT_STATUSES}
+            />
+          </>
+        )}
       </div>
 
       {error && (

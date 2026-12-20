@@ -1,3 +1,4 @@
+
 export const APP_NAME = "TeamFlow";
 
 export const USER_ROLES = {
@@ -45,5 +46,6 @@ export const NAVIGATION = {
     { label: "Dashboard", path: "/dashboard", icon: "▦" },
     { label: "Projects", path: "/projects", icon: "▣" },
     { label: "Tasks", path: "/tasks", icon: "✓" },
+    { label: "Activity", path: "/activity", icon: "◷" },
   ],
 };

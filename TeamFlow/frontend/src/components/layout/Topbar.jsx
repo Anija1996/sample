@@ -1,4 +1,3 @@
-
 import { useMemo, useState } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
 import { useAuth } from "../../hooks/useAuth";
@@ -100,98 +99,87 @@ function Topbar({
   }
 
   return (
-    <>
-      <header className="topbar">
-        <div className="topbar-left">
-          <button
-            type="button"
-            className="menu-toggle"
-            onClick={onMenuClick}
-            aria-label="Open navigation menu"
-            aria-expanded={isMenuOpen}
-            aria-controls="teamflow-sidebar"
-          >
-            ☰
-          </button>
+    <header className="topbar">
+      <div className="topbar-left">
+        <button
+          type="button"
+          className="menu-toggle"
+          onClick={onMenuClick}
+          aria-label="Open navigation menu"
+          aria-expanded={isMenuOpen}
+          aria-controls="teamflow-sidebar"
+        >
+          ☰
+        </button>
 
-          <h1 className="topbar-page-title">{pageTitle}</h1>
+        <h1 className="topbar-page-title">{pageTitle}</h1>
+      </div>
+
+      <div className="topbar-right">
+        <div className="topbar-search-wrapper">
+          <span className="topbar-search-icon">⌕</span>
+
+          <input
+            type="search"
+            className="topbar-search"
+            placeholder="Search for anything..."
+            value={search}
+            onChange={(event) => {
+              setSearch(event.target.value);
+              setShowResults(true);
+            }}
+            onFocus={() => setShowResults(true)}
+            onKeyDown={handleSearchKeyDown}
+          />
+
+          {showResults && search.trim() && (
+            <div className="topbar-search-results">
+              {results.length > 0 ? (
+                results.map((result) => (
+                  <button
+                    type="button"
+                    key={`${result.type}-${result.id}`}
+                    className="topbar-search-result"
+                    onClick={() => openResult(result.path)}
+                  >
+                    <span>{result.title || "Untitled"}</span>
+                    <small>{result.type}</small>
+                  </button>
+                ))
+              ) : (
+                <p className="topbar-no-results">
+                  No matching projects or tasks found.
+                </p>
+              )}
+            </div>
+          )}
         </div>
 
-        <div className="topbar-right">
-          <div className="topbar-search-wrapper">
-            <span className="topbar-search-icon">⌕</span>
-
-            <input
-              type="search"
-              className="topbar-search"
-              placeholder="Search for anything..."
-              value={search}
-              onChange={(event) => {
-                setSearch(event.target.value);
-                setShowResults(true);
-              }}
-              onFocus={() => setShowResults(true)}
-              onKeyDown={handleSearchKeyDown}
+        <button
+          type="button"
+          className="topbar-profile"
+          onClick={openProfile}
+          aria-label="Open profile"
+          title="My Profile"
+        >
+          {user?.profileImage ? (
+            <img
+              src={user.profileImage}
+              alt={user.name || "Profile"}
             />
-
-            {showResults && search.trim() && (
-              <div className="topbar-search-results">
-                {results.length > 0 ? (
-                  results.map((result) => (
-                    <button
-                      type="button"
-                      key={`${result.type}-${result.id}`}
-                      className="topbar-search-result"
-                      onClick={() => openResult(result.path)}
-                    >
-                      <span>{result.title || "Untitled"}</span>
-                      <small>{result.type}</small>
-                    </button>
-                  ))
-                ) : (
-                  <p className="topbar-no-results">
-                    No matching projects or tasks found.
-                  </p>
-                )}
-              </div>
-            )}
-          </div>
-
-          <button
-            type="button"
-            className="topbar-notification"
-            aria-label="Notifications"
-            title="Notifications"
-          >
-            ♧
-          </button>
-
-          <button
-            type="button"
-            className="topbar-profile"
-            onClick={openProfile}
-            aria-label="Open profile"
-            title="My Profile"
-          >
-            {user?.profileImage ? (
-              <img
-                src={user.profileImage}
-                alt={user.name || "Profile"}
-              />
-            ) : (
-              <span>
-                {(user?.name || "U").charAt(0).toUpperCase()}
-              </span>
-            )}
-
-            <span className="topbar-user-details">
-              <strong>{user?.name || "User"}</strong>
-              <small>{user?.role || ""}</small>
+          ) : (
+            <span>
+              {(user?.name || "U").charAt(0).toUpperCase()}
             </span>
-          </button>
-        </div>
-      </header>
-    </>
+          )}
+
+          <span className="topbar-user-details">
+            <strong>{user?.name || "User"}</strong>
+            <small>{user?.role || ""}</small>
+          </span>
+        </button>
+      </div>
+    </header>
   );
 }
 

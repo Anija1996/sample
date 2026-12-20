@@ -80,14 +80,28 @@ function ResetPasswordPage() {
   };
 
   return (
-    <div className="auth-page login-page">
+    <div className="auth-page login-page teamflow-login">
       <div className="auth-decoration">
         <div className="auth-decoration-content">
-          <div className="auth-logo-mark">✦</div>
-          <h1>TeamFlow</h1>
-          <p>
+          <Link to="/" className="login-brand">
+            <span className="login-brand-icon">T</span>
+            <span>TeamFlow</span>
+          </Link>
+
+          <span className="login-eyebrow">
+            YOUR WORKSPACE. YOUR TEAM. YOUR PROGRESS.
+          </span>
+
+          <h1>
+            Work better.
+            <br />
+            Achieve <span>together.</span>
+          </h1>
+
+          <p className="login-description">
             Bring your projects, people and tasks together
-            in one organized workspace.
+            in one organized workspace. Stay focused,
+            stay connected, and move every project forward.
           </p>
 
           <div className="auth-feature-list">
@@ -95,14 +109,20 @@ function ResetPasswordPage() {
               <span>✓</span>
               <p>Manage projects with clarity</p>
             </div>
+
             <div>
               <span>✓</span>
               <p>Stay on top of every task</p>
             </div>
+
             <div>
               <span>✓</span>
               <p>Keep your team aligned</p>
             </div>
+          </div>
+
+          <div className="login-decoration-footer">
+            Organize better. Achieve more.
           </div>
         </div>
       </div>
@@ -111,11 +131,13 @@ function ResetPasswordPage() {
         <div className="auth-card login-card">
           <div className="auth-brand">
             <span className="auth-eyebrow">
-              ACCOUNT SECURITY
+              TEAMFLOW WORKSPACE
             </span>
+
             <h2>
               {success ? "Password Updated" : "Reset Password"}
             </h2>
+
             <p>
               {success
                 ? "Your password has been changed successfully."
@@ -134,6 +156,7 @@ function ResetPasswordPage() {
                 className="btn btn-primary login-submit"
               >
                 Go to Login
+                <span>→</span>
               </Link>
             </>
           ) : (
@@ -184,6 +207,7 @@ function ResetPasswordPage() {
                   disabled={loading || !token}
                 >
                   {loading ? "Resetting..." : "Update Password"}
+                  {!loading && <span>→</span>}
                 </button>
               </form>
 

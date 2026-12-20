@@ -1,4 +1,3 @@
-
 import Field from "../common/Field";
 import Modal from "../common/Modal";
 
@@ -13,6 +12,11 @@ export default function TeamForm({
   if (!isOpen) return null;
 
   const availableUsers = form?.availableUsers || [];
+
+  const userOptions = availableUsers.map((user) => ({
+    value: user._id || user.id,
+    label: `${user.name} - ${user.designation || "Team Member"}`,
+  }));
 
   return (
     <Modal
@@ -35,10 +39,8 @@ export default function TeamForm({
           value={form.userId || ""}
           onChange={onChange}
           required
-          options={availableUsers.map((user) => ({
-            value: user._id,
-            label: `${user.name} (${user.email})`,
-          }))}
+          placeholder="Choose a team member"
+          options={userOptions}
         />
 
         {availableUsers.length === 0 && (

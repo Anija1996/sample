@@ -1,4 +1,3 @@
-
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { Link, useParams } from "react-router-dom";
 
@@ -130,16 +129,19 @@ function ProjectDetailsPage({
     );
   }, [availableUsers, projectMembers]);
 
-  const taskCounts = useMemo(() => ({
-    total: projectTasks.length,
-    todo: projectTasks.filter((task) => task.status === "To Do").length,
-    inProgress: projectTasks.filter(
-      (task) => task.status === "In Progress"
-    ).length,
-    completed: projectTasks.filter(
-      (task) => task.status === "Completed"
-    ).length,
-  }), [projectTasks]);
+  const taskCounts = useMemo(
+    () => ({
+      total: projectTasks.length,
+      todo: projectTasks.filter((task) => task.status === "To Do").length,
+      inProgress: projectTasks.filter(
+        (task) => task.status === "In Progress"
+      ).length,
+      completed: projectTasks.filter(
+        (task) => task.status === "Completed"
+      ).length,
+    }),
+    [projectTasks]
+  );
 
   const handleMemberFieldChange = (event) => {
     const { name, value } = event.target;
@@ -161,7 +163,10 @@ function ProjectDetailsPage({
   const handleAddMember = async (event) => {
     event.preventDefault();
 
-    if (!memberForm.userId || !onAddMember) return;
+    if (!memberForm.userId || !onAddMember) {
+      setActionError("Please select a team member.");
+      return;
+    }
 
     setSubmitting(true);
     setActionError("");

@@ -12,11 +12,18 @@ function getInitial(name) {
 function ActivityPage({ activities = [] }) {
   const [search, setSearch] = useState("");
 
+  const sortedActivities = useMemo(() => {
+    return [...activities].sort((a, b) => {
+      return new Date(b.createdAt || 0) - new Date(a.createdAt || 0);
+    });
+  }, [activities]);
+
   const filteredActivities = useMemo(() => {
     const query = search.trim().toLowerCase();
-    if (!query) return activities;
 
-    return activities.filter((activity) => {
+    if (!query) return sortedActivities;
+
+    return sortedActivities.filter((activity) => {
       const description = activity.description || "";
       const performer = activity.performedBy?.name || "";
       const project = activity.projectId?.projectName || "";
@@ -25,7 +32,7 @@ function ActivityPage({ activities = [] }) {
         String(value).toLowerCase().includes(query)
       );
     });
-  }, [activities, search]);
+  }, [sortedActivities, search]);
 
   return (
     <div className="page-container activity-page">
@@ -44,6 +51,7 @@ function ActivityPage({ activities = [] }) {
           <span>Total Activities</span>
           <strong>{activities.length}</strong>
         </div>
+
         <div>
           <span>Matching Activities</span>
           <strong>{filteredActivities.length}</strong>
@@ -85,7 +93,8 @@ function ActivityPage({ activities = [] }) {
                   </div>
 
                   <div className="activity-timeline-content">
-                    <p>{activity.description}</p>
+                    <p>{activity.description || "Activity recorded"}</p>
+
                     <div className="activity-meta">
                       <span>{performer}</span>
                       <span>{project}</span>

@@ -9,6 +9,7 @@ import MainLayout from "../components/layout/MainLayout";
 import Loading from "../components/common/Loading";
 import Toast from "../components/layout/Toast";
 
+import LandingPage from "../pages/LandingPage";
 import LoginPage from "../pages/LoginPage";
 import DashboardPage from "../pages/DashboardPage";
 import ProjectsPage from "../pages/ProjectsPage";
@@ -112,11 +113,6 @@ function WorkspaceRoutes() {
       >
         <Routes>
           <Route
-            path="/"
-            element={<Navigate to="/dashboard" replace />}
-          />
-
-          <Route
             path="/dashboard"
             element={
               <DashboardPage
@@ -210,7 +206,9 @@ function WorkspaceRoutes() {
           <Route
             path="/activity"
             element={
-              <ProtectedRoute allowedRoles={["Project Manager"]}>
+              <ProtectedRoute
+                allowedRoles={["Project Manager", "Team Member"]}
+              >
                 <ActivityPage activities={data.activities} />
               </ProtectedRoute>
             }
@@ -270,6 +268,8 @@ function WorkspaceRoutes() {
 function AppRoutes() {
   return (
     <Routes>
+      <Route path="/" element={<LandingPage />} />
+
       <Route
         path="/login"
         element={<LoginRoute />}

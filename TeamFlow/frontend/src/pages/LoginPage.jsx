@@ -1,6 +1,5 @@
 
 import { Link } from "react-router-dom";
-
 import Field from "../components/common/Field";
 import { useLogin } from "../hooks/useLogin";
 
@@ -14,16 +13,28 @@ function LoginPage() {
   } = useLogin();
 
   return (
-    <div className="auth-page login-page">
+    <div className="auth-page login-page teamflow-login">
       <div className="auth-decoration">
         <div className="auth-decoration-content">
-          <div className="auth-logo-mark">✦</div>
+          <Link to="/" className="login-brand">
+            <span className="login-brand-icon">T</span>
+            <span>TeamFlow</span>
+          </Link>
 
-          <h1>TeamFlow</h1>
+          <span className="login-eyebrow">
+            YOUR WORKSPACE. YOUR TEAM. YOUR PROGRESS.
+          </span>
 
-          <p>
+          <h1>
+            Work better.
+            <br />
+            Achieve <span>together.</span>
+          </h1>
+
+          <p className="login-description">
             Bring your projects, people and tasks together
-            in one organized workspace.
+            in one organized workspace. Stay focused,
+            stay connected, and move every project forward.
           </p>
 
           <div className="auth-feature-list">
@@ -42,6 +53,10 @@ function LoginPage() {
               <p>Keep your team aligned</p>
             </div>
           </div>
+
+          <div className="login-decoration-footer">
+            Organize better. Achieve more.
+          </div>
         </div>
       </div>
 
@@ -59,10 +74,7 @@ function LoginPage() {
             </p>
           </div>
 
-          <form
-            className="form-stack"
-            onSubmit={handleLogin}
-          >
+          <form className="form-stack" onSubmit={handleLogin}>
             <Field
               label="Role"
               name="role"
@@ -109,16 +121,18 @@ function LoginPage() {
               disabled={loading}
             >
               {loading ? "Signing in..." : "Sign In"}
+              {!loading && <span>→</span>}
             </button>
           </form>
 
           <div className="auth-footer">
-            <Link
-              to="/forgot-password"
-              className="auth-link"
-            >
+            <Link to="/forgot-password" className="auth-link">
               Forgot Password?
             </Link>
+          </div>
+
+          <div className="login-back-home">
+            <Link to="/">← Back to Home</Link>
           </div>
         </div>
       </div>
