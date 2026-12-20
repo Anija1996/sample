@@ -7,7 +7,9 @@ import Modal from "../components/common/Modal";
 import ConfirmDialog from "../components/common/ConfirmDialog";
 import SearchBar from "../components/common/SearchBar";
 import EmptyState from "../components/common/EmptyState";
-import { filterBySearch } from "../utils/helpers";
+
+import { PROJECT_STATUSES } from "../constants";
+import { getId } from "../utils/helpers";
 
 function ProjectsPage({
   projects = [],
@@ -19,6 +21,9 @@ function ProjectsPage({
   isAdmin = false,
 }) {
   const [search, setSearch] = useState("");
+  const [statusFilter, setStatusFilter] = useState("All");
+  const [managerFilter, setManagerFilter] = useState("All");
+
   const [showForm, setShowForm] = useState(false);
   const [selectedProject, setSelectedProject] = useState(null);
   const [projectToDelete, setProjectToDelete] = useState(null);
@@ -35,15 +40,46 @@ function ProjectsPage({
     [users]
   );
 
-  const filteredProjects = useMemo(
-    () =>
-      filterBySearch(projects, search, [
-        "projectName",
-        "description",
-        "status",
-      ]),
-    [projects, search]
-  );
+  const filteredProjects = useMemo(() => {
+    const query = search.trim().toLowerCase();
+
+    return projects.filter((project) => {
+      const projectName = project.projectName || "";
+      const description = project.description || "";
+      const status = project.status || "";
+      const managerName = project.projectManager?.name || "";
+
+      const matchesSearch =
+        !query ||
+        [
+          projectName,
+          description,
+          status,
+          managerName,
+        ].some((value) =>
+          String(value).toLowerCase().includes(query)
+        );
+
+      const matchesStatus =
+        statusFilter === "All" ||
+        project.status === statusFilter;
+
+      const matchesManager =
+        managerFilter === "All" ||
+        getId(project.projectManager) === managerFilter;
+
+      return (
+        matchesSearch &&
+        matchesStatus &&
+        matchesManager
+      );
+    });
+  }, [
+    projects,
+    search,
+    statusFilter,
+    managerFilter,
+  ]);
 
   const activeProjects = projects.filter(
     (project) => project.isActive !== false
@@ -53,37 +89,53 @@ function ProjectsPage({
     (project) => project.status === "Completed"
   ).length;
 
+  const clearFilters = () => {
+    setSearch("");
+    setStatusFilter("All");
+    setManagerFilter("All");
+  };
+
   const closeForm = () => {
     if (submitting) return;
+
     setShowForm(false);
     setSelectedProject(null);
     setError("");
   };
 
   const openCreateForm = () => {
+    if (!canManage) return;
+
     setSelectedProject(null);
     setError("");
     setShowForm(true);
   };
 
   const openEditForm = (project) => {
+    if (!canManage) return;
+
     setSelectedProject(project);
     setError("");
     setShowForm(true);
   };
 
   const requestDelete = (project) => {
+    if (!canManage) return;
+
     setError("");
     setProjectToDelete(project);
   };
 
   const closeDeleteDialog = () => {
     if (submitting) return;
+
     setProjectToDelete(null);
     setError("");
   };
 
   const handleSubmit = async (formData) => {
+    if (!canManage) return;
+
     setSubmitting(true);
     setError("");
 
@@ -105,7 +157,9 @@ function ProjectsPage({
   };
 
   const handleDelete = async () => {
-    if (!projectToDelete || !onDelete || submitting) return;
+    if (!projectToDelete || !onDelete || !canManage || submitting) {
+      return;
+    }
 
     setSubmitting(true);
     setError("");
@@ -127,7 +181,9 @@ function ProjectsPage({
           <span className="dashboard-eyebrow">
             PROJECT WORKSPACE
           </span>
+
           <h1>Projects</h1>
+
           <p>
             Organize work, follow deadlines and track project progress.
           </p>
@@ -169,31 +225,108 @@ function ProjectsPage({
           <h2>All Projects</h2>
           <p>Browse and manage your projects.</p>
         </div>
+
         <span>{filteredProjects.length} results</span>
       </div>
 
-      <div className="projects-search">
-        <SearchBar
-          value={search}
-          onChange={setSearch}
-          placeholder="Search projects by name, description or status..."
-        />
+      <div className="projects-filters">
+        <div className="projects-filter-search">
+          <SearchBar
+            value={search}
+            onChange={setSearch}
+            placeholder="Search projects..."
+          />
+        </div>
+
+        <div className="projects-filter-field">
+          <label htmlFor="project-status-filter">
+            Status
+          </label>
+
+          <select
+            id="project-status-filter"
+            className="form-select"
+            value={statusFilter}
+            onChange={(event) =>
+              setStatusFilter(event.target.value)
+            }
+          >
+            <option value="All">All Statuses</option>
+
+            {PROJECT_STATUSES.map((status) => (
+              <option key={status} value={status}>
+                {status}
+              </option>
+            ))}
+          </select>
+        </div>
+
+        <div className="projects-filter-field">
+          <label htmlFor="project-manager-filter">
+            Project Manager
+          </label>
+
+          <select
+            id="project-manager-filter"
+            className="form-select"
+            value={managerFilter}
+            onChange={(event) =>
+              setManagerFilter(event.target.value)
+            }
+          >
+            <option value="All">All Managers</option>
+
+            {activeManagers.map((manager) => (
+              <option
+                key={getId(manager)}
+                value={getId(manager)}
+              >
+                {manager.name}
+              </option>
+            ))}
+          </select>
+        </div>
+
+        <button
+          type="button"
+          className="projects-clear-filters"
+          onClick={clearFilters}
+          disabled={
+            !search &&
+            statusFilter === "All" &&
+            managerFilter === "All"
+          }
+        >
+          Clear Filters
+        </button>
       </div>
 
       {error && !showForm && !projectToDelete && (
-        <p className="form-error" role="alert">{error}</p>
+        <p className="form-error" role="alert">
+          {error}
+        </p>
       )}
 
       {filteredProjects.length === 0 ? (
         <EmptyState
           title="No projects found"
           message={
-            search
-              ? "Try another search."
+            search ||
+            statusFilter !== "All" ||
+            managerFilter !== "All"
+              ? "Try changing your filters or clearing them."
               : "Projects will appear here when they are available."
           }
-          action={canManage ? openCreateForm : undefined}
-          actionLabel={canManage ? "Create Project" : undefined}
+          action={
+            canManage && projects.length === 0
+              ? openCreateForm
+              : undefined
+          }
+          actionLabel={
+            canManage && projects.length === 0
+              ? "Create Project"
+              : undefined
+          }
         />
       ) : (
         <div className="project-grid">
@@ -222,8 +355,11 @@ function ProjectsPage({
           onCancel={closeForm}
           isSubmitting={submitting}
         />
+
         {error && showForm && (
-          <p className="form-error" role="alert">{error}</p>
+          <p className="form-error" role="alert">
+            {error}
+          </p>
         )}
       </Modal>
 
@@ -240,7 +376,9 @@ function ProjectsPage({
         danger
       >
         {error && projectToDelete && (
-          <p className="form-error" role="alert">{error}</p>
+          <p className="form-error" role="alert">
+            {error}
+          </p>
         )}
       </ConfirmDialog>
     </section>

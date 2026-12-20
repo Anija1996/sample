@@ -66,6 +66,7 @@ function UserManagementPage({
 
   const [showModal, setShowModal] = useState(false);
   const [selectedUser, setSelectedUser] = useState(null);
+  const [selectedActivationUser, setSelectedActivationUser] = useState(null);
   const [replacementManagerId, setReplacementManagerId] = useState("");
 
   const [form, setForm] = useState(initialForm);
@@ -261,19 +262,34 @@ function UserManagementPage({
     setError("");
   };
 
-  const handleActivate = async (user) => {
-    if (!onActivate || activatingUserId) return;
+  const openActivate = (user) => {
+    setSelectedActivationUser(user);
+    setError("");
+  };
 
-    setActivatingUserId(user._id);
+  const confirmActivate = async () => {
+    if (!selectedActivationUser || !onActivate) return;
+
+    setSaving(true);
+    setActivatingUserId(selectedActivationUser._id);
     setError("");
 
     try {
-      await onActivate(user._id);
+      await onActivate(selectedActivationUser._id);
+      setSelectedActivationUser(null);
     } catch (err) {
       setError(err.message || "Unable to activate user.");
     } finally {
+      setSaving(false);
       setActivatingUserId("");
     }
+  };
+
+  const closeActivate = () => {
+    if (saving) return;
+
+    setSelectedActivationUser(null);
+    setError("");
   };
 
   const renderUserAvatar = (item) => (
@@ -311,12 +327,10 @@ function UserManagementPage({
       <button
         type="button"
         className="btn btn-small btn-primary"
-        onClick={() => handleActivate(item)}
+        onClick={() => openActivate(item)}
         disabled={!onActivate || Boolean(activatingUserId)}
       >
-        {activatingUserId === item._id
-          ? "Activating..."
-          : "Activate"}
+        Activate
       </button>
     );
 
@@ -451,11 +465,14 @@ function UserManagementPage({
           </button>
         </div>
 
-        {error && !showModal && !selectedUser && (
-          <p className="form-error" role="alert">
-            {error}
-          </p>
-        )}
+        {error &&
+          !showModal &&
+          !selectedUser &&
+          !selectedActivationUser && (
+            <p className="form-error" role="alert">
+              {error}
+            </p>
+          )}
 
         {filteredUsers.length === 0 ? (
           <EmptyState
@@ -788,6 +805,26 @@ function UserManagementPage({
         )}
 
         {error && selectedUser && (
+          <p className="form-error" role="alert">
+            {error}
+          </p>
+        )}
+      </ConfirmDialog>
+
+      <ConfirmDialog
+        isOpen={Boolean(selectedActivationUser)}
+        onClose={closeActivate}
+        onConfirm={confirmActivate}
+        title="Activate User"
+        message={`Are you sure you want to activate ${
+          selectedActivationUser?.name || "this user"
+        }?`}
+        confirmText="Activate"
+        cancelText="Cancel"
+        isLoading={saving}
+        danger={false}
+      >
+        {error && selectedActivationUser && (
           <p className="form-error" role="alert">
             {error}
           </p>

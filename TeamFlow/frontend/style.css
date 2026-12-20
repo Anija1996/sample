@@ -9940,3 +9940,506 @@ body,
     grid-column: auto;
   }
 }
+
+/* =========================================
+   PROJECT TEAM MEMBERS - LEFT ALIGNMENT
+========================================= */
+
+.project-details-page .project-member-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(180px, 200px));
+  justify-content: start;
+  justify-items: start;
+  gap: 12px;
+}
+
+/* =========================================
+   TASKS PAGE - CLEAR FILTERS
+========================================= */
+
+.tasks-page .kanban-filters {
+  grid-template-columns:
+    minmax(220px, 1.5fr)
+    minmax(150px, 0.7fr)
+    minmax(180px, 0.8fr)
+    auto;
+  align-items: end;
+}
+
+.tasks-page .task-clear-filters {
+  min-height: 44px;
+  padding: 0 16px;
+  border: 1px solid #d8cdbd;
+  border-radius: 9px;
+  background: #fffaf2;
+  color: #765b3e;
+  font-size: 13px;
+  font-weight: 600;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: background 0.2s ease;
+}
+
+.tasks-page .task-clear-filters:hover:not(:disabled) {
+  background: #eee3d2;
+}
+
+.tasks-page .task-clear-filters:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+/* =========================================
+   RESPONSIVE FILTERS AND TEAM MEMBERS
+========================================= */
+
+@media (max-width: 760px) {
+  .tasks-page .kanban-filters {
+    grid-template-columns: 1fr;
+  }
+
+  .tasks-page .task-clear-filters {
+    width: 100%;
+  }
+
+  .project-details-page .project-member-grid {
+    grid-template-columns: repeat(auto-fill, minmax(180px, 200px));
+    justify-content: start;
+  }
+}
+
+
+/* =========================================
+   PROJECTS PAGE FILTERS
+========================================= */
+
+.projects-page .projects-filters {
+  display: grid;
+  grid-template-columns:
+    minmax(200px, 1.3fr)
+    minmax(150px, 0.8fr)
+    minmax(190px, 1fr)
+    auto;
+  gap: 14px;
+  align-items: end;
+  padding: 16px;
+  margin-bottom: 24px;
+  background: #f5efe5;
+  border: 1px solid #d8cdbd;
+  border-radius: 14px;
+  box-shadow: 0 4px 12px rgba(45, 35, 20, 0.05);
+}
+
+.projects-page .projects-filter-search {
+  min-width: 0;
+}
+
+.projects-page .projects-filter-search .teamflow-search {
+  width: 100%;
+  min-height: 44px;
+  background: #fffaf2;
+  border: 1px solid #d8cdbd;
+  border-radius: 9px;
+}
+
+.projects-page .projects-filter-search .search-input {
+  background: transparent;
+  color: #29251f;
+}
+
+.projects-page .projects-filter-search .search-input::placeholder {
+  color: #a09687;
+}
+
+.projects-page .projects-filter-search .teamflow-search-icon {
+  color: #96816a;
+}
+
+.projects-page .projects-filter-field {
+  min-width: 0;
+}
+
+.projects-page .projects-filter-field label {
+  display: block;
+  margin-bottom: 7px;
+  color: #817564;
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.projects-page .projects-filter-field .form-select {
+  width: 100%;
+  min-height: 44px;
+  background-color: #fffaf2;
+  border: 1px solid #d8cdbd;
+  border-radius: 9px;
+  color: #494237;
+  font-size: 13px;
+}
+
+.projects-page .projects-clear-filters {
+  min-height: 44px;
+  padding: 0 16px;
+  border: 1px solid #d8cdbd;
+  border-radius: 9px;
+  background: #fffaf2;
+  color: #765b3e;
+  font-size: 13px;
+  font-weight: 600;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: background 0.2s ease;
+}
+
+.projects-page .projects-clear-filters:hover:not(:disabled) {
+  background: #eee3d2;
+}
+
+.projects-page .projects-clear-filters:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+@media (max-width: 900px) {
+  .projects-page .projects-filters {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .projects-page .projects-filter-search {
+    grid-column: 1 / -1;
+  }
+
+  .projects-page .projects-clear-filters {
+    grid-column: 1 / -1;
+  }
+}
+
+@media (max-width: 480px) {
+  .projects-page .projects-filters {
+    grid-template-columns: 1fr;
+  }
+
+  .projects-page .projects-filter-search,
+  .projects-page .projects-clear-filters {
+    grid-column: auto;
+  }
+
+  .projects-page .projects-clear-filters {
+    width: 100%;
+  }
+}
+
+
+.user-management-page .btn.btn-primary:disabled {
+  opacity: 1;
+  filter: none;
+  cursor: not-allowed;
+}
+
+.user-management-page .btn.btn-primary:not(:disabled) {
+  opacity: 1;
+  filter: none;
+}
+
+
+/* ==========================================
+   TEAMFLOW - DEACTIVATE USER MODAL
+========================================== */
+
+.user-management-page .modal-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 9999;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 20px;
+  background: rgba(15, 12, 9, 0.78);
+  backdrop-filter: blur(7px);
+  animation: deactivateOverlayIn 0.22s ease;
+}
+
+.user-management-page .modal-content.modal-small {
+  width: 100%;
+  max-width: 490px;
+  max-height: 88vh;
+  overflow-y: auto;
+  padding: 0;
+  background: #fffaf2;
+  border: 1px solid #e5d7c4;
+  border-radius: 20px;
+  box-shadow: 0 25px 80px rgba(0, 0, 0, 0.4);
+  color: #403629;
+  animation: deactivateModalIn 0.28s ease;
+}
+
+.user-management-page .modal-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 15px;
+  margin: 0;
+  padding: 23px 26px;
+  background: #f5ecdf;
+  border-bottom: 1px solid #e8ddcd;
+}
+
+.user-management-page .modal-header h2 {
+  margin: 0;
+  color: #3d3024;
+  font-size: 20px;
+  font-weight: 750;
+  letter-spacing: -0.4px;
+}
+
+.user-management-page .modal-close {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 36px;
+  height: 36px;
+  flex-shrink: 0;
+  border: 1px solid #e2d4c1;
+  border-radius: 10px;
+  background: #fffaf2;
+  color: #766653;
+  font-size: 23px;
+  cursor: pointer;
+  transition: all 0.2s ease;
+}
+
+.user-management-page .modal-close:hover {
+  background: #f0dfd5;
+  border-color: #d6aaa0;
+  color: #a83d3d;
+  transform: rotate(90deg);
+}
+
+.user-management-page .modal-body {
+  padding: 25px 26px 26px;
+  color: #514638;
+}
+
+/* Confirmation message */
+
+.user-management-page .confirm-message {
+  position: relative;
+  margin: 0 0 20px;
+  padding: 18px 18px 18px 20px;
+  background: #f7f0e5;
+  border: 1px solid #e9dcc9;
+  border-left: 4px solid #c18a48;
+  border-radius: 12px;
+  color: #574632;
+  font-size: 15px;
+  font-weight: 600;
+  line-height: 1.8;
+}
+
+.user-management-page .confirm-message::before {
+  content: "!";
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 23px;
+  height: 23px;
+  margin-right: 9px;
+  border-radius: 50%;
+  background: #f2dfbd;
+  color: #9a641f;
+  font-size: 14px;
+  font-weight: 800;
+}
+
+/* Responsibility warning */
+
+.user-management-page .modal-body > p:not(.confirm-message):not(.form-error) {
+  margin: 0;
+  padding: 17px 18px;
+  background: #fff3e9;
+  border: 1px solid #f0d5bd;
+  border-radius: 12px;
+  color: #87502e;
+  font-size: 13px;
+  line-height: 1.8;
+}
+
+.user-management-page .modal-body > p strong {
+  color: #9c492e;
+  font-weight: 750;
+}
+
+/* Modal form fields */
+
+.user-management-page .modal-body .form-stack {
+  gap: 13px;
+  margin-top: 15px;
+}
+
+.user-management-page .modal-body .form-label {
+  display: block;
+  margin-bottom: 8px;
+  color: #66543f;
+  font-size: 13px;
+  font-weight: 650;
+}
+
+.user-management-page .modal-body .form-select {
+  width: 100%;
+  min-height: 45px;
+  padding: 10px 13px;
+  background: #fffdf9;
+  border: 1px solid #ded0bd;
+  border-radius: 10px;
+  color: #403629;
+  font-size: 14px;
+  outline: none;
+  transition: border-color 0.2s ease, box-shadow 0.2s ease;
+}
+
+.user-management-page .modal-body .form-select:focus {
+  border-color: #b48755;
+  box-shadow: 0 0 0 3px rgba(180, 135, 85, 0.15);
+}
+
+/* Error message */
+
+.user-management-page .modal-body .form-error {
+  margin: 15px 0 0;
+  padding: 12px 14px;
+  background: #fff0ef;
+  border: 1px solid #efc9c5;
+  border-radius: 9px;
+  color: #a33232;
+  font-size: 13px;
+  line-height: 1.6;
+}
+
+/* Footer buttons */
+
+.user-management-page .modal-actions {
+  display: flex;
+  justify-content: flex-end;
+  align-items: center;
+  gap: 12px;
+  margin-top: 25px;
+  padding-top: 20px;
+  border-top: 1px solid #e9dfd2;
+}
+
+.user-management-page .modal-actions .btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 115px;
+  min-height: 43px;
+  padding: 10px 19px;
+  border-radius: 10px;
+  font-size: 13px;
+  font-weight: 700;
+  letter-spacing: 0.1px;
+  cursor: pointer;
+  transition: all 0.2s ease;
+}
+
+.user-management-page .modal-actions .btn-secondary {
+  background: #f3ecdf;
+  border: 1px solid #ded0bd;
+  color: #65533e;
+}
+
+.user-management-page .modal-actions .btn-secondary:hover:not(:disabled) {
+  background: #e9decd;
+  border-color: #cdb99f;
+  transform: translateY(-1px);
+}
+
+.user-management-page .modal-actions .btn-danger {
+  background: #a83d3d;
+  border: 1px solid #a83d3d;
+  color: #ffffff;
+  box-shadow: 0 4px 10px rgba(168, 61, 61, 0.18);
+}
+
+.user-management-page .modal-actions .btn-danger:hover:not(:disabled) {
+  background: #8e2d2d;
+  border-color: #8e2d2d;
+  box-shadow: 0 6px 15px rgba(168, 61, 61, 0.25);
+  transform: translateY(-1px);
+}
+
+.user-management-page .modal-actions .btn:active:not(:disabled) {
+  transform: scale(0.97);
+}
+
+.user-management-page .modal-actions .btn:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+/* Animations */
+
+@keyframes deactivateOverlayIn {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+@keyframes deactivateModalIn {
+  from {
+    opacity: 0;
+    transform: translateY(15px) scale(0.97);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+/* Mobile */
+
+@media (max-width: 520px) {
+  .user-management-page .modal-overlay {
+    padding: 14px;
+  }
+
+  .user-management-page .modal-content.modal-small {
+    border-radius: 16px;
+  }
+
+  .user-management-page .modal-header {
+    padding: 19px 18px;
+  }
+
+  .user-management-page .modal-header h2 {
+    font-size: 18px;
+  }
+
+  .user-management-page .modal-body {
+    padding: 20px 18px;
+  }
+
+  .user-management-page .confirm-message {
+    padding: 15px;
+    font-size: 14px;
+  }
+
+  .user-management-page .modal-actions {
+    flex-direction: column-reverse;
+    align-items: stretch;
+  }
+
+  .user-management-page .modal-actions .btn {
+    width: 100%;
+  }
+}
+
+/* Center Actions heading and buttons */
+.user-management-page .user-data-table th:last-child,
+.user-management-page .user-data-table td:last-child {
+  text-align: center;
+  vertical-align: middle;
+}
+
+.user-management-page .user-data-table td:last-child .btn {
+  margin: 0 auto;
+}

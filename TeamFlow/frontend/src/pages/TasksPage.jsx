@@ -1,4 +1,3 @@
-
 import { useMemo, useState } from "react";
 
 import TaskForm from "../components/tasks/TaskForm";
@@ -254,6 +253,12 @@ function TasksPage({
     [filteredTasks]
   );
 
+  const clearFilters = () => {
+    setSearch("");
+    setPriorityFilter("All");
+    setProjectFilter("All");
+  };
+
   const handleFormChange = (event) => {
     const { name, value } = event.target;
 
@@ -472,6 +477,19 @@ function TasksPage({
             ))}
           </select>
         </div>
+
+        <button
+          type="button"
+          className="task-clear-filters"
+          onClick={clearFilters}
+          disabled={
+            !search &&
+            priorityFilter === "All" &&
+            projectFilter === "All"
+          }
+        >
+          Clear Filters
+        </button>
       </div>
 
       {error && (

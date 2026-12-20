@@ -1,4 +1,3 @@
-
 import { Navigate, Route, Routes } from "react-router-dom";
 
 import { useAuth } from "../hooks/useAuth";
@@ -135,7 +134,7 @@ function WorkspaceRoutes() {
                 onCreate={data.createProject}
                 onEdit={data.updateProject}
                 onDelete={data.deleteProject}
-                canManage={isAdmin || isManager}
+                canManage={isManager}
                 isAdmin={isAdmin}
               />
             }
