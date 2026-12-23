@@ -1,357 +1,222 @@
-const mongoose = require("mongoose");
-const projectMemberModel = require("../models/projectMemberModel");
-const projectModel = require("../models/projectModel");
-const userModel = require("../models/userModel");
-const activityLogModel = require("../models/activityLogModel");
+const Project = require("../models/projectModel");
+const ProjectMember = require("../models/projectMemberModel");
+const User = require("../models/userModel");
 
-const checkProjectManagerAccess = async (projectId, user) => {
-  const project = await projectModel.findById(projectId);
+const getManagedProject = async (projectId, userId) => {
+    const project = await Project.findById(projectId);
 
-  if (!project) {
-    return { allowed: false, project: null };
-  }
+    if (!project) {
+        return { error: "Project not found.", status: 404 };
+    }
 
-  const allowed =
-    user.role === "Admin" ||
-    project.projectManager.toString() === user.id;
+    if (project.projectManager.toString() !== userId.toString()) {
+        return {
+            error: "You can manage members only in your own projects.",
+            status: 403
+        };
+    }
 
-  return { allowed, project };
+    return { project };
 };
 
 const addProjectMember = async (req, res, next) => {
-  try {
-    const { projectId, userId } = req.body;
+    try {
+        const { userId } = req.body;
+        const { projectId } = req.params;
 
-    if (!projectId || !userId) {
-      return res.status(400).json({
-        success: false,
-        message: "Project ID and user ID are required",
-      });
+        if (!userId) {
+            return res.status(400).json({
+                success: false,
+                message: "User ID is required."
+            });
+        }
+
+        const access = await getManagedProject(projectId, req.user._id);
+
+        if (access.error) {
+            return res.status(access.status).json({
+                success: false,
+                message: access.error
+            });
+        }
+
+        const user = await User.findById(userId);
+
+        if (!user || !user.isActive) {
+            return res.status(404).json({
+                success: false,
+                message: "Active user not found."
+            });
+        }
+
+        if (user.role !== "Team Member") {
+            return res.status(400).json({
+                success: false,
+                message: "Only Team Members can be added to a project."
+            });
+        }
+
+        let membership = await ProjectMember.findOne({ projectId, userId });
+
+        if (membership && !membership.removedAt) {
+            return res.status(409).json({
+                success: false,
+                message: "This user is already a member of the project."
+            });
+        }
+
+        if (membership) {
+            membership.assignedAt = new Date();
+            membership.removedAt = null;
+            await membership.save();
+        } else {
+            membership = await ProjectMember.create({ projectId, userId });
+        }
+
+        res.status(201).json({
+            success: true,
+            message: "Project member added successfully.",
+            data: membership
+        });
+    } catch (error) {
+        next(error);
     }
-
-    if (
-      !mongoose.Types.ObjectId.isValid(projectId) ||
-      !mongoose.Types.ObjectId.isValid(userId)
-    ) {
-      return res.status(400).json({
-        success: false,
-        message: "Invalid project ID or user ID",
-      });
-    }
-
-    const { allowed } = await checkProjectManagerAccess(
-      projectId,
-      req.user
-    );
-
-    if (!allowed) {
-      return res.status(403).json({
-        success: false,
-        message: "You do not have permission to manage this project team",
-      });
-    }
-
-    const user = await userModel.findOne({
-      _id: userId,
-      role: "Team Member",
-      isActive: true,
-    });
-
-    if (!user) {
-      return res.status(400).json({
-        success: false,
-        message: "Selected user is not an active Team Member",
-      });
-    }
-
-    const existingMember = await projectMemberModel.findOne({
-      projectId,
-      userId,
-      isActive: true,
-    });
-
-    if (existingMember) {
-      return res.status(400).json({
-        success: false,
-        message: "This user is already a member of the project",
-      });
-    }
-
-    const projectMember = await projectMemberModel.create({
-      projectId,
-      userId,
-    });
-
-    await activityLogModel.create({
-      projectId,
-      performedBy: req.user.id,
-      activityType: "Team Member Added",
-      description: `${user.name} was added to the project`,
-    });
-
-    res.status(201).json({
-      success: true,
-      data: projectMember,
-      message: "Project member added successfully",
-    });
-  } catch (error) {
-    next(error);
-  }
 };
 
 const getProjectMembers = async (req, res, next) => {
-  try {
-    const { projectId } = req.params;
+    try {
+        const { projectId } = req.params;
+        const project = await Project.findById(projectId);
 
-    if (!mongoose.Types.ObjectId.isValid(projectId)) {
-      return res.status(400).json({
-        success: false,
-        message: "Invalid project ID",
-      });
+        if (!project) {
+            return res.status(404).json({
+                success: false,
+                message: "Project not found."
+            });
+        }
+
+        if (req.user.role === "Team Member") {
+            return res.status(403).json({
+                success: false,
+                message: "You do not have permission to view the project member list."
+            });
+        }
+
+        if (req.user.role === "Project Manager") {
+            if (project.projectManager.toString() !== req.user._id.toString()) {
+                return res.status(403).json({
+                    success: false,
+                    message: "You cannot view members of this project."
+                });
+            }
+        } else if (req.user.role !== "Admin") {
+            return res.status(403).json({
+                success: false,
+                message: "Access denied."
+            });
+        }
+
+        const members = await ProjectMember.find({
+            projectId,
+            removedAt: null
+        })
+            .populate("userId", "name email phone role designation")
+            .sort({ assignedAt: -1 });
+
+        res.status(200).json({
+            success: true,
+            message: "Project members retrieved successfully.",
+            data: members
+        });
+    } catch (error) {
+        next(error);
     }
-
-    const { allowed } = await checkProjectManagerAccess(
-      projectId,
-      req.user
-    );
-
-    let memberAccess = allowed;
-
-    if (!memberAccess && req.user.role === "Team Member") {
-      const membership = await projectMemberModel.findOne({
-        projectId,
-        userId: req.user.id,
-        isActive: true,
-      });
-
-      memberAccess = !!membership;
-    }
-
-    if (!memberAccess) {
-      return res.status(403).json({
-        success: false,
-        message: "You do not have permission to view this project team",
-      });
-    }
-
-    const projectMembers = await projectMemberModel
-      .find({ projectId, isActive: true })
-      .populate("userId", "-password");
-
-    res.status(200).json({
-      success: true,
-      data: projectMembers,
-      count: projectMembers.length,
-    });
-  } catch (error) {
-    next(error);
-  }
 };
 
-const getProjectMemberById = async (req, res, next) => {
-  try {
-    if (!mongoose.Types.ObjectId.isValid(req.params.id)) {
-      return res.status(400).json({
-        success: false,
-        message: "Invalid project member ID",
-      });
+const getAvailableProjectMembers = async (req, res, next) => {
+    try {
+        const { projectId } = req.params;
+
+        const access = await getManagedProject(projectId, req.user._id);
+
+        if (access.error) {
+            return res.status(access.status).json({
+                success: false,
+                message: access.error
+            });
+        }
+
+        const memberships = await ProjectMember.find({
+            projectId,
+            removedAt: null
+        });
+
+        const memberIds = memberships.map((member) => member.userId);
+
+        const users = await User.find({
+            role: "Team Member",
+            isActive: true,
+            _id: { $nin: memberIds }
+        }).select("name email designation");
+
+        res.status(200).json({
+            success: true,
+            message: "Available team members retrieved successfully.",
+            data: users
+        });
+    } catch (error) {
+        next(error);
     }
-
-    const projectMember = await projectMemberModel
-      .findById(req.params.id)
-      .populate("userId", "-password");
-
-    if (!projectMember) {
-      return res.status(404).json({
-        success: false,
-        message: "Project member not found",
-      });
-    }
-
-    const { allowed } = await checkProjectManagerAccess(
-      projectMember.projectId,
-      req.user
-    );
-
-    let memberAccess = allowed;
-
-    if (!memberAccess && req.user.role === "Team Member") {
-      const membership = await projectMemberModel.findOne({
-        projectId: projectMember.projectId,
-        userId: req.user.id,
-        isActive: true,
-      });
-
-      memberAccess = !!membership;
-    }
-
-    if (!memberAccess) {
-      return res.status(403).json({
-        success: false,
-        message: "You do not have permission to view this project member",
-      });
-    }
-
-    res.status(200).json({
-      success: true,
-      data: projectMember,
-    });
-  } catch (error) {
-    next(error);
-  }
-};
-
-const updateProjectMember = async (req, res, next) => {
-  try {
-    if (!mongoose.Types.ObjectId.isValid(req.params.id)) {
-      return res.status(400).json({
-        success: false,
-        message: "Invalid project member ID",
-      });
-    }
-
-    const projectMember = await projectMemberModel.findById(req.params.id);
-
-    if (!projectMember) {
-      return res.status(404).json({
-        success: false,
-        message: "Project member not found",
-      });
-    }
-
-    const { allowed } = await checkProjectManagerAccess(
-      projectMember.projectId,
-      req.user
-    );
-
-    if (!allowed) {
-      return res.status(403).json({
-        success: false,
-        message: "You do not have permission to update this project member",
-      });
-    }
-
-    const { userId } = req.body;
-
-    if (!userId || !mongoose.Types.ObjectId.isValid(userId)) {
-      return res.status(400).json({
-        success: false,
-        message: "A valid replacement user ID is required",
-      });
-    }
-
-    const user = await userModel.findOne({
-      _id: userId,
-      role: "Team Member",
-      isActive: true,
-    });
-
-    if (!user) {
-      return res.status(400).json({
-        success: false,
-        message: "Selected user is not an active Team Member",
-      });
-    }
-
-    const existingMember = await projectMemberModel.findOne({
-      projectId: projectMember.projectId,
-      userId,
-      isActive: true,
-      _id: { $ne: projectMember._id },
-    });
-
-    if (existingMember) {
-      return res.status(400).json({
-        success: false,
-        message: "This user is already a member of the project",
-      });
-    }
-
-    const oldUser = await userModel.findById(projectMember.userId);
-
-    projectMember.isActive = false;
-    projectMember.removedAt = new Date();
-    await projectMember.save();
-
-    const replacement = await projectMemberModel.create({
-      projectId: projectMember.projectId,
-      userId,
-    });
-
-    await activityLogModel.create({
-      projectId: projectMember.projectId,
-      performedBy: req.user.id,
-      activityType: "Team Member Replaced",
-      description: `${oldUser?.name || "Previous member"} was replaced by ${user.name}`,
-    });
-
-    res.status(200).json({
-      success: true,
-      data: replacement,
-      message: "Project member replaced successfully",
-    });
-  } catch (error) {
-    next(error);
-  }
 };
 
 const removeProjectMember = async (req, res, next) => {
-  try {
-    if (!mongoose.Types.ObjectId.isValid(req.params.id)) {
-      return res.status(400).json({
-        success: false,
-        message: "Invalid project member ID",
-      });
+    try {
+        const { projectId, userId } = req.params;
+
+        const access = await getManagedProject(projectId, req.user._id);
+
+        if (access.error) {
+            return res.status(access.status).json({
+                success: false,
+                message: access.error
+            });
+        }
+
+        if (access.project.projectManager.toString() === userId) {
+            return res.status(400).json({
+                success: false,
+                message: "The Project Manager cannot be removed from their own project."
+            });
+        }
+
+        const membership = await ProjectMember.findOne({
+            projectId,
+            userId,
+            removedAt: null
+        });
+
+        if (!membership) {
+            return res.status(404).json({
+                success: false,
+                message: "Project membership not found."
+            });
+        }
+
+        membership.removedAt = new Date();
+        await membership.save();
+
+        res.status(200).json({
+            success: true,
+            message: "Project member removed successfully."
+        });
+    } catch (error) {
+        next(error);
     }
-
-    const projectMember = await projectMemberModel.findById(req.params.id);
-
-    if (!projectMember) {
-      return res.status(404).json({
-        success: false,
-        message: "Project member not found",
-      });
-    }
-
-    const { allowed } = await checkProjectManagerAccess(
-      projectMember.projectId,
-      req.user
-    );
-
-    if (!allowed) {
-      return res.status(403).json({
-        success: false,
-        message: "You do not have permission to remove this project member",
-      });
-    }
-
-    const user = await userModel.findById(projectMember.userId);
-
-    projectMember.isActive = false;
-    projectMember.removedAt = new Date();
-    await projectMember.save();
-
-    await activityLogModel.create({
-      projectId: projectMember.projectId,
-      performedBy: req.user.id,
-      activityType: "Team Member Removed",
-      description: `${user?.name || "A team member"} was removed from the project`,
-    });
-
-    res.status(200).json({
-      success: true,
-      data: projectMember,
-      message: "Project member removed successfully",
-    });
-  } catch (error) {
-    next(error);
-  }
 };
 
 module.exports = {
-  addProjectMember,
-  getProjectMembers,
-  getProjectMemberById,
-  updateProjectMember,
-  removeProjectMember,
+    addProjectMember,
+    getProjectMembers,
+    getAvailableProjectMembers,
+    removeProjectMember
 };

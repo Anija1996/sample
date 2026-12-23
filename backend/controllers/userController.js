@@ -1,146 +1,229 @@
-
-const bcrypt = require("bcryptjs");
-const userModel = require("../models/userModel");
+const bcrypt = require("bcrypt");
+const User = require("../models/userModel");
+const {
+    isValidEmail,
+    isStrongPassword,
+    isValidPhone,
+    passwordRequirements
+} = require("../utils/validators");
 
 const createUser = async (req, res, next) => {
-  try {
-    const { name, email, password, phone, role, designation } = req.body;
+    try {
+        const {
+            name,
+            email,
+            password,
+            phone,
+            role,
+            designation
+        } = req.body;
 
-    const hashedPassword = await bcrypt.hash(password, 12);
+        if (!name || !email || !password || !role) {
+            return res.status(400).json({
+                success: false,
+                message: "Name, email, password and role are required."
+            });
+        }
 
-    const user = await userModel.create({
-      name,
-      email: email.trim().toLowerCase(),
-      password: hashedPassword,
-      phone,
-      role,
-      designation,
-    });
+        if (typeof name !== "string" || !name.trim()) {
+            return res.status(400).json({
+                success: false,
+                message: "Name cannot be empty."
+            });
+        }
 
-    res.status(201).json({
-      success: true,
-      message: "User created successfully",
-      data: {
-        id: user._id,
-        name: user.name,
-        email: user.email,
-        role: user.role,
-        designation: user.designation,
-      },
-    });
-  } catch (error) {
-    next(error);
-  }
+        if (!isValidEmail(email)) {
+            return res.status(400).json({
+                success: false,
+                message: "Please provide a valid email address."
+            });
+        }
+
+        if (!isStrongPassword(password)) {
+            return res.status(400).json({
+                success: false,
+                message: passwordRequirements
+            });
+        }
+
+        if (
+            phone !== undefined &&
+            phone !== null &&
+            (
+                typeof phone !== "string" ||
+                (phone.trim() !== "" && !isValidPhone(phone.trim()))
+            )
+        ) {
+            return res.status(400).json({
+                success: false,
+                message: "Please provide a valid 10-digit phone number."
+            });
+        }
+
+        const allowedRoles = [
+            "Admin",
+            "Project Manager",
+            "Team Member"
+        ];
+
+        if (!allowedRoles.includes(role)) {
+            return res.status(400).json({
+                success: false,
+                message: "Invalid user role."
+            });
+        }
+
+        const normalizedEmail = email.trim().toLowerCase();
+
+        const existingUser = await User.findOne({
+            email: normalizedEmail
+        });
+
+        if (existingUser) {
+            return res.status(409).json({
+                success: false,
+                message: "A user with this email already exists."
+            });
+        }
+
+        const hashedPassword = await bcrypt.hash(password, 10);
+
+        const user = await User.create({
+            name: name.trim(),
+            email: normalizedEmail,
+            password: hashedPassword,
+            phone: typeof phone === "string" ? phone.trim() : "",
+            role,
+            designation: typeof designation === "string"
+                ? designation.trim()
+                : ""
+        });
+
+        res.status(201).json({
+            success: true,
+            message: "User created successfully.",
+            data: {
+                id: user._id,
+                name: user.name,
+                email: user.email,
+                role: user.role,
+                designation: user.designation
+            }
+        });
+    } catch (error) {
+        next(error);
+    }
 };
 
-const getUsers = async (req, res, next) => {
-  try {
-    const users = await userModel.find();
+const getAllUsers = async (req, res, next) => {
+    try {
+        const users = await User.find()
+            .select("-password")
+            .sort({ createdAt: -1 });
 
-    res.status(200).json({
-      success: true,
-      data: users,
-    });
-  } catch (error) {
-    next(error);
-  }
+        res.status(200).json({
+            success: true,
+            message: "Users retrieved successfully.",
+            data: users
+        });
+    } catch (error) {
+        next(error);
+    }
 };
 
 const getUserById = async (req, res, next) => {
-  try {
-    const user = await userModel.findById(req.params.id);
+    try {
+        const user = await User.findById(req.params.id)
+            .select("-password");
 
-    if (!user) {
-      return res.status(404).json({
-        success: false,
-        message: "User not found",
-      });
+        if (!user) {
+            return res.status(404).json({
+                success: false,
+                message: "User not found."
+            });
+        }
+
+        res.status(200).json({
+            success: true,
+            message: "User retrieved successfully.",
+            data: user
+        });
+    } catch (error) {
+        next(error);
     }
-
-    res.status(200).json({
-      success: true,
-      data: user,
-    });
-  } catch (error) {
-    next(error);
-  }
 };
 
-const updateUser = async (req, res, next) => {
-  try {
-    const allowedFields = [
-      "name",
-      "email",
-      "phone",
-      "profileImage",
-      "role",
-      "designation",
-      "isActive",
-    ];
+const deactivateUser = async (req, res, next) => {
+    try {
+        if (req.user._id.toString() === req.params.id) {
+            return res.status(400).json({
+                success: false,
+                message: "You cannot deactivate your own account."
+            });
+        }
 
-    const updateData = {};
+        const user = await User.findById(req.params.id);
 
-    allowedFields.forEach((field) => {
-      if (req.body[field] !== undefined) {
-        updateData[field] = req.body[field];
-      }
-    });
+        if (!user) {
+            return res.status(404).json({
+                success: false,
+                message: "User not found."
+            });
+        }
 
-    if (updateData.email) {
-      updateData.email = updateData.email.trim().toLowerCase();
+        if (!user.isActive) {
+            return res.status(400).json({
+                success: false,
+                message: "This user is already deactivated."
+            });
+        }
+
+        user.isActive = false;
+        await user.save();
+
+        res.status(200).json({
+            success: true,
+            message: "User deactivated successfully."
+        });
+    } catch (error) {
+        next(error);
     }
-
-    const user = await userModel.findByIdAndUpdate(
-      req.params.id,
-      updateData,
-      { new: true, runValidators: true }
-    );
-
-    if (!user) {
-      return res.status(404).json({
-        success: false,
-        message: "User not found",
-      });
-    }
-
-    res.status(200).json({
-      success: true,
-      message: "User updated successfully",
-      data: user,
-    });
-  } catch (error) {
-    next(error);
-  }
 };
 
-const deleteUser = async (req, res, next) => {
-  try {
-    const user = await userModel.findByIdAndUpdate(
-      req.params.id,
-      { isActive: false },
-      { new: true }
-    );
+const activateUser = async (req, res, next) => {
+    try {
+        const user = await User.findById(req.params.id);
 
-    if (!user) {
-      return res.status(404).json({
-        success: false,
-        message: "User not found",
-      });
+        if (!user) {
+            return res.status(404).json({
+                success: false,
+                message: "User not found."
+            });
+        }
+
+        if (user.isActive) {
+            return res.status(400).json({
+                success: false,
+                message: "This user is already active."
+            });
+        }
+
+        user.isActive = true;
+        await user.save();
+
+        res.status(200).json({
+            success: true,
+            message: "User activated successfully."
+        });
+    } catch (error) {
+        next(error);
     }
-
-    res.status(200).json({
-      success: true,
-      message: "User deactivated successfully",
-    });
-  } catch (error) {
-    next(error);
-  }
 };
 
 module.exports = {
-  createUser,
-  getUsers,
-  getUserById,
-  updateUser,
-  deleteUser,
+    createUser,
+    getAllUsers,
+    getUserById,
+    deactivateUser,
+    activateUser
 };

@@ -1,250 +1,362 @@
-const bcrypt = require("bcryptjs");
+
+const User = require("../models/userModel");
+const bcrypt = require("bcrypt");
+const jwt = require("jsonwebtoken");
 const crypto = require("crypto");
-const userModel = require("../models/userModel");
-const PasswordResetToken = require("../models/passwordResetTokenModel");
-const createAuthToken = require("../utils/createAuthToken");
 const { sendPasswordResetEmail } = require("../utils/mailer");
+const {
+    isValidEmail,
+    isStrongPassword,
+    isValidPhone,
+    passwordRequirements
+} = require("../utils/validators");
 
-const login = async (req, res, next) => {
-  try {
-    const { email, password } = req.body;
-
-    if (
-      typeof email !== "string" ||
-      !email.trim() ||
-      typeof password !== "string" ||
-      !password
-    ) {
-      return res.status(400).json({
-        success: false,
-        message: "Email and password are required",
-      });
-    }
-
-    const user = await userModel
-      .findOne({ email: email.trim().toLowerCase() })
-      .select("+password");
-
-    if (
-      !user ||
-      !user.isActive ||
-      !(await bcrypt.compare(password, user.password))
-    ) {
-      return res.status(401).json({
-        success: false,
-        message: "Invalid email or password",
-      });
-    }
-
-    const token = createAuthToken(user);
-
-    res.status(200).json({
-      success: true,
-      message: "Login successful",
-      token,
-      data: {
-        id: user._id,
-        name: user.name,
-        email: user.email,
-        role: user.role,
-        profileImage: user.profileImage,
-        designation: user.designation,
-      },
+const generateToken = (id) => {
+    return jwt.sign({ id }, process.env.JWT_SECRET, {
+        expiresIn: "1d"
     });
-  } catch (error) {
-    next(error);
-  }
+};
+
+const loginUser = async (req, res, next) => {
+    try {
+        const { email, password } = req.body;
+
+        if (!email || !password) {
+            return res.status(400).json({
+                success: false,
+                message: "Please provide email and password."
+            });
+        }
+
+        if (!isValidEmail(email)) {
+            return res.status(400).json({
+                success: false,
+                message: "Please provide a valid email address."
+            });
+        }
+
+        const user = await User.findOne({
+            email: email.toLowerCase().trim()
+        });
+
+        if (!user || !user.isActive) {
+            return res.status(401).json({
+                success: false,
+                message: "Invalid email or password."
+            });
+        }
+
+        const isMatch = await bcrypt.compare(password, user.password);
+
+        if (!isMatch) {
+            return res.status(401).json({
+                success: false,
+                message: "Invalid email or password."
+            });
+        }
+
+        res.status(200).json({
+            success: true,
+            message: "Login successful.",
+            data: {
+                _id: user._id,
+                name: user.name,
+                email: user.email,
+                role: user.role,
+                designation: user.designation,
+                token: generateToken(user._id)
+            }
+        });
+    } catch (error) {
+        next(error);
+    }
 };
 
 const getMe = async (req, res, next) => {
-  try {
-    const user = await userModel.findById(req.user.id);
-
-    if (!user || !user.isActive) {
-      return res.status(404).json({
-        success: false,
-        message: "User not found",
-      });
+    try {
+        res.status(200).json({
+            success: true,
+            message: "User details retrieved successfully.",
+            data: req.user
+        });
+    } catch (error) {
+        next(error);
     }
+};
 
-    res.status(200).json({
-      success: true,
-      data: user,
-    });
-  } catch (error) {
-    next(error);
-  }
+const updateProfile = async (req, res, next) => {
+    try {
+        const { name, phone } = req.body;
+
+        if (
+            name !== undefined &&
+            (typeof name !== "string" || !name.trim())
+        ) {
+            return res.status(400).json({
+                success: false,
+                message: "Name cannot be empty."
+            });
+        }
+
+        if (
+            phone !== undefined &&
+            phone !== null &&
+            (
+                typeof phone !== "string" ||
+                (phone.trim() !== "" && !isValidPhone(phone.trim()))
+            )
+        ) {
+            return res.status(400).json({
+                success: false,
+                message: "Please provide a valid 10-digit phone number."
+            });
+        }
+
+        const user = await User.findById(req.user._id);
+
+        if (!user) {
+            return res.status(404).json({
+                success: false,
+                message: "User not found."
+            });
+        }
+
+        if (name !== undefined) {
+            user.name = name.trim();
+        }
+
+        if (phone !== undefined) {
+            user.phone = typeof phone === "string" ? phone.trim() : "";
+        }
+
+        await user.save();
+
+        res.status(200).json({
+            success: true,
+            message: "Profile updated successfully.",
+            data: {
+                _id: user._id,
+                name: user.name,
+                email: user.email,
+                phone: user.phone,
+                role: user.role,
+                designation: user.designation
+            }
+        });
+    } catch (error) {
+        next(error);
+    }
 };
 
 const changePassword = async (req, res, next) => {
-  try {
-    const { currentPassword, newPassword } = req.body;
+    try {
+        const { currentPassword, newPassword } = req.body;
 
-    if (
-      typeof currentPassword !== "string" ||
-      !currentPassword ||
-      typeof newPassword !== "string" ||
-      newPassword.length < 8
-    ) {
-      return res.status(400).json({
-        success: false,
-        message: "Please provide your current password and a new password of at least 8 characters",
-      });
+        if (!currentPassword || !newPassword) {
+            return res.status(400).json({
+                success: false,
+                message: "Please provide current password and new password."
+            });
+        }
+
+        if (!isStrongPassword(newPassword)) {
+            return res.status(400).json({
+                success: false,
+                message: passwordRequirements
+            });
+        }
+
+        const user = await User.findById(req.user._id);
+
+        if (!user) {
+            return res.status(404).json({
+                success: false,
+                message: "User not found."
+            });
+        }
+
+        const isMatch = await bcrypt.compare(
+            currentPassword,
+            user.password
+        );
+
+        if (!isMatch) {
+            return res.status(400).json({
+                success: false,
+                message: "Current password is incorrect."
+            });
+        }
+
+        if (currentPassword === newPassword) {
+            return res.status(400).json({
+                success: false,
+                message: "New password must be different from your current password."
+            });
+        }
+
+        user.password = await bcrypt.hash(newPassword, 10);
+        await user.save();
+
+        res.status(200).json({
+            success: true,
+            message: "Password changed successfully."
+        });
+    } catch (error) {
+        next(error);
     }
-
-    const user = await userModel
-      .findById(req.user.id)
-      .select("+password");
-
-    if (!user || !user.isActive) {
-      return res.status(404).json({
-        success: false,
-        message: "User not found",
-      });
-    }
-
-    const isPasswordCorrect = await bcrypt.compare(
-      currentPassword,
-      user.password
-    );
-
-    if (!isPasswordCorrect) {
-      return res.status(401).json({
-        success: false,
-        message: "Current password is incorrect",
-      });
-    }
-
-    user.password = await bcrypt.hash(newPassword, 12);
-    await user.save();
-
-    res.status(200).json({
-      success: true,
-      message: "Password changed successfully",
-    });
-  } catch (error) {
-    next(error);
-  }
 };
 
 const forgotPassword = async (req, res, next) => {
-  try {
-    const { email } = req.body;
+    try {
+        const { email } = req.body;
 
-    if (typeof email !== "string" || !email.trim()) {
-      return res.status(400).json({
-        success: false,
-        message: "Please provide your email address",
-      });
+        if (!email) {
+            return res.status(400).json({
+                success: false,
+                message: "Please provide your email address."
+            });
+        }
+
+        if (!isValidEmail(email)) {
+            return res.status(400).json({
+                success: false,
+                message: "Please provide a valid email address."
+            });
+        }
+
+        const user = await User.findOne({
+            email: email.toLowerCase().trim(),
+            isActive: true
+        });
+
+        if (!user) {
+            return res.status(200).json({
+                success: true,
+                message: "If an active account exists, a reset link will be sent."
+            });
+        }
+
+        const resetToken = jwt.sign(
+            {
+                id: user._id,
+                purpose: "password-reset"
+            },
+            process.env.JWT_RESET_SECRET,
+            {
+                expiresIn: "15m"
+            }
+        );
+
+        const hashedToken = crypto
+            .createHash("sha256")
+            .update(resetToken)
+            .digest("hex");
+
+        user.passwordResetToken = hashedToken;
+        user.passwordResetExpires = new Date(Date.now() + 15 * 60 * 1000);
+
+        await user.save();
+
+        const resetUrl = `${process.env.CLIENT_URL}/reset-password?token=${resetToken}`;
+
+        try {
+            await sendPasswordResetEmail(user.email, resetUrl);
+        } catch (error) {
+            user.passwordResetToken = undefined;
+            user.passwordResetExpires = undefined;
+            await user.save();
+
+            throw error;
+        }
+
+        res.status(200).json({
+            success: true,
+            message: "If an active account exists, a reset link will be sent."
+        });
+    } catch (error) {
+        next(error);
     }
-
-    const user = await userModel.findOne({
-      email: email.trim().toLowerCase(),
-      isActive: true,
-    });
-
-    if (user) {
-      const rawToken = crypto.randomBytes(32).toString("hex");
-
-      const tokenHash = crypto
-        .createHash("sha256")
-        .update(rawToken)
-        .digest("hex");
-
-      await PasswordResetToken.deleteMany({ user: user._id });
-
-      await PasswordResetToken.create({
-        user: user._id,
-        tokenHash,
-        expiresAt: new Date(Date.now() + 60 * 60 * 1000),
-      });
-
-      const resetUrl = new URL(
-        "/reset-password",
-        process.env.CLIENT_URL
-      );
-
-      resetUrl.searchParams.set("token", rawToken);
-
-      try {
-        await sendPasswordResetEmail(user.email, resetUrl.toString());
-      } catch (error) {
-        await PasswordResetToken.deleteOne({ tokenHash });
-        throw error;
-      }
-    }
-
-    res.status(202).json({
-      success: true,
-      message:
-        "If an account exists for this email, password reset instructions have been sent",
-    });
-  } catch (error) {
-    next(error);
-  }
 };
 
 const resetPassword = async (req, res, next) => {
-  try {
-    const { token, password } = req.body;
+    try {
+        const { token } = req.params;
+        const { password } = req.body;
 
-    if (
-      typeof token !== "string" ||
-      !token ||
-      typeof password !== "string" ||
-      password.length < 8
-    ) {
-      return res.status(400).json({
-        success: false,
-        message: "Please provide a valid reset token and a password of at least 8 characters",
-      });
+        if (!isStrongPassword(password)) {
+            return res.status(400).json({
+                success: false,
+                message: passwordRequirements
+            });
+        }
+
+        let decoded;
+
+        try {
+            decoded = jwt.verify(token, process.env.JWT_RESET_SECRET);
+        } catch (error) {
+            return res.status(400).json({
+                success: false,
+                message: "Password reset link is invalid or expired."
+            });
+        }
+
+        if (decoded.purpose !== "password-reset") {
+            return res.status(400).json({
+                success: false,
+                message: "Invalid password reset token."
+            });
+        }
+
+        const hashedToken = crypto
+            .createHash("sha256")
+            .update(token)
+            .digest("hex");
+
+        const hashedPassword = await bcrypt.hash(password, 10);
+
+        const user = await User.findOneAndUpdate(
+            {
+                _id: decoded.id,
+                isActive: true,
+                passwordResetToken: hashedToken,
+                passwordResetExpires: { $gt: new Date() }
+            },
+            {
+                $set: {
+                    password: hashedPassword
+                },
+                $unset: {
+                    passwordResetToken: "",
+                    passwordResetExpires: ""
+                }
+            },
+            {
+                new: true
+            }
+        );
+
+        if (!user) {
+            return res.status(400).json({
+                success: false,
+                message: "Password reset link is invalid, expired or already used."
+            });
+        }
+
+        res.status(200).json({
+            success: true,
+            message: "Password reset successful."
+        });
+    } catch (error) {
+        next(error);
     }
-
-    const tokenHash = crypto
-      .createHash("sha256")
-      .update(token)
-      .digest("hex");
-
-    const resetToken = await PasswordResetToken.findOne({
-      tokenHash,
-      usedAt: null,
-      expiresAt: { $gt: new Date() },
-    });
-
-    if (!resetToken) {
-      return res.status(400).json({
-        success: false,
-        message: "Reset token is invalid or expired",
-      });
-    }
-
-    const user = await userModel.findById(resetToken.user);
-
-    if (!user || !user.isActive) {
-      return res.status(404).json({
-        success: false,
-        message: "User not found",
-      });
-    }
-
-    user.password = await bcrypt.hash(password, 12);
-    await user.save();
-
-    await PasswordResetToken.deleteMany({ user: user._id });
-
-    res.status(200).json({
-      success: true,
-      message: "Password reset successful",
-    });
-  } catch (error) {
-    next(error);
-  }
 };
 
 module.exports = {
-  login,
-  getMe,
-  changePassword,
-  forgotPassword,
-  resetPassword,
+    loginUser,
+    getMe,
+    updateProfile,
+    changePassword,
+    forgotPassword,
+    resetPassword
 };

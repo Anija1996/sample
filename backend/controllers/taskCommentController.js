@@ -1,244 +1,271 @@
-const mongoose = require("mongoose");
-const taskCommentModel = require("../models/taskCommentModel");
-const taskModel = require("../models/taskModel");
-const projectModel = require("../models/projectModel");
-const projectMemberModel = require("../models/projectMemberModel");
+
+const Task = require("../models/taskModel");
+const Project = require("../models/projectModel");
+const ProjectMember = require("../models/projectMemberModel");
+const TaskComment = require("../models/taskCommentModel");
+const ActivityLog = require("../models/activityLogModel");
 
 const checkTaskAccess = async (task, user) => {
-  const project = await projectModel.findById(task.projectId);
+    const project = await Project.findById(task.projectId);
 
-  if (!project) {
+    if (!project) {
+        return false;
+    }
+
+    if (user.role === "Admin") {
+        return true;
+    }
+
+    if (user.role === "Project Manager") {
+        return project.projectManager?.toString() === user._id.toString();
+    }
+
+    if (user.role === "Team Member") {
+        const membership = await ProjectMember.findOne({
+            projectId: task.projectId,
+            userId: user._id,
+            removedAt: null
+        });
+
+        return (
+            !!membership &&
+            task.assignedTo?.toString() === user._id.toString()
+        );
+    }
+
     return false;
-  }
-
-  if (
-    user.role === "Admin" ||
-    project.projectManager.toString() === user.id
-  ) {
-    return true;
-  }
-
-  const membership = await projectMemberModel.findOne({
-    projectId: task.projectId,
-    userId: user.id,
-    isActive: true,
-  });
-
-  if (!membership) {
-    return false;
-  }
-
-  if (user.role === "Team Member") {
-    return task.assignedTo?.toString() === user.id;
-  }
-
-  return true;
 };
 
-const addTaskComment = async (req, res, next) => {
-  try {
-    const { taskId, comment } = req.body;
-
-    if (!taskId || typeof comment !== "string" || !comment.trim()) {
-      return res.status(400).json({
-        success: false,
-        message: "Please provide taskId and comment",
-      });
-    }
-
-    if (!mongoose.Types.ObjectId.isValid(taskId)) {
-      return res.status(400).json({
-        success: false,
-        message: "Invalid task ID",
-      });
-    }
-
-    const task = await taskModel.findOne({
-      _id: taskId,
-      isActive: true,
-    });
+const getCommentAccess = async (taskId, user) => {
+    const task = await Task.findById(taskId);
 
     if (!task) {
-      return res.status(404).json({
-        success: false,
-        message: "Task not found",
-      });
+        return { error: "Task not found.", status: 404 };
     }
 
-    const allowed = await checkTaskAccess(task, req.user);
+    const hasAccess = await checkTaskAccess(task, user);
 
-    if (!allowed) {
-      return res.status(403).json({
-        success: false,
-        message: "You do not have permission to comment on this task",
-      });
+    if (!hasAccess) {
+        return {
+            error: "You do not have permission to access these comments.",
+            status: 403
+        };
     }
 
-    const taskComment = await taskCommentModel.create({
-      taskId,
-      userId: req.user.id,
-      comment: comment.trim(),
-    });
-
-    res.status(201).json({
-      success: true,
-      data: taskComment,
-      message: "Comment added successfully",
-    });
-  } catch (error) {
-    next(error);
-  }
+    return { task };
 };
 
-const getAllTaskComments = async (req, res, next) => {
-  try {
-    return res.status(403).json({
-      success: false,
-      message: "Please retrieve comments using a task ID",
-    });
-  } catch (error) {
-    next(error);
-  }
+const addComment = async (req, res, next) => {
+    try {
+        if (req.user.role === "Admin") {
+            return res.status(403).json({
+                success: false,
+                message: "Admin can only view comments."
+            });
+        }
+
+        const { comment } = req.body;
+
+        if (!comment || !comment.trim()) {
+            return res.status(400).json({
+                success: false,
+                message: "Comment is required."
+            });
+        }
+
+        const access = await getCommentAccess(req.params.taskId, req.user);
+
+        if (access.error) {
+            return res.status(access.status).json({
+                success: false,
+                message: access.error
+            });
+        }
+
+        const task = access.task;
+
+        const newComment = await TaskComment.create({
+            taskId: task._id,
+            userId: req.user._id,
+            comment: comment.trim()
+        });
+
+        await ActivityLog.create({
+            projectId: task.projectId,
+            taskId: task._id,
+            performedBy: req.user._id,
+            activityType: "COMMENT_ADDED",
+            description: `A comment was added to task "${task.title}".`
+        });
+
+        const populatedComment = await TaskComment.findById(newComment._id)
+            .populate("userId", "name email role");
+
+        res.status(201).json({
+            success: true,
+            message: "Comment added successfully.",
+            data: populatedComment
+        });
+    } catch (error) {
+        next(error);
+    }
 };
 
-const getTaskComment = async (req, res, next) => {
-  try {
-    if (!mongoose.Types.ObjectId.isValid(req.params.taskId)) {
-      return res.status(400).json({
-        success: false,
-        message: "Invalid task ID",
-      });
+const getTaskComments = async (req, res, next) => {
+    try {
+        const access = await getCommentAccess(req.params.taskId, req.user);
+
+        if (access.error) {
+            return res.status(access.status).json({
+                success: false,
+                message: access.error
+            });
+        }
+
+        const comments = await TaskComment.find({
+            taskId: access.task._id
+        })
+            .populate("userId", "name email role")
+            .sort({ createdAt: 1 });
+
+        res.status(200).json({
+            success: true,
+            message: "Comments retrieved successfully.",
+            data: comments
+        });
+    } catch (error) {
+        next(error);
     }
-
-    const task = await taskModel.findOne({
-      _id: req.params.taskId,
-      isActive: true,
-    });
-
-    if (!task) {
-      return res.status(404).json({
-        success: false,
-        message: "Task not found",
-      });
-    }
-
-    const allowed = await checkTaskAccess(task, req.user);
-
-    if (!allowed) {
-      return res.status(403).json({
-        success: false,
-        message: "You do not have permission to view these comments",
-      });
-    }
-
-    const taskComments = await taskCommentModel
-      .find({ taskId: req.params.taskId })
-      .populate("userId", "-password")
-      .sort({ createdAt: -1 });
-
-    res.status(200).json({
-      success: true,
-      data: taskComments,
-      count: taskComments.length,
-    });
-  } catch (error) {
-    next(error);
-  }
 };
 
-const updateTaskComment = async (req, res, next) => {
-  try {
-    if (!mongoose.Types.ObjectId.isValid(req.params.id)) {
-      return res.status(400).json({
-        success: false,
-        message: "Invalid comment ID",
-      });
+const updateComment = async (req, res, next) => {
+    try {
+        if (req.user.role === "Admin") {
+            return res.status(403).json({
+                success: false,
+                message: "Admin can only view comments."
+            });
+        }
+
+        const { comment } = req.body;
+
+        if (!comment || !comment.trim()) {
+            return res.status(400).json({
+                success: false,
+                message: "Comment is required."
+            });
+        }
+
+        const existingComment = await TaskComment.findById(req.params.commentId);
+
+        if (!existingComment) {
+            return res.status(404).json({
+                success: false,
+                message: "Comment not found."
+            });
+        }
+
+        if (existingComment.userId.toString() !== req.user._id.toString()) {
+            return res.status(403).json({
+                success: false,
+                message: "You can edit only your own comments."
+            });
+        }
+
+        const access = await getCommentAccess(existingComment.taskId, req.user);
+
+        if (access.error) {
+            return res.status(access.status).json({
+                success: false,
+                message: access.error
+            });
+        }
+
+        const oldComment = existingComment.comment;
+
+        existingComment.comment = comment.trim();
+        await existingComment.save();
+
+        await ActivityLog.create({
+            projectId: access.task.projectId,
+            taskId: access.task._id,
+            performedBy: req.user._id,
+            activityType: "COMMENT_UPDATED",
+            description: `A comment was edited on task "${access.task.title}".`,
+            oldValue: oldComment,
+            newValue: existingComment.comment
+        });
+
+        const updatedComment = await TaskComment.findById(existingComment._id)
+            .populate("userId", "name email role");
+
+        res.status(200).json({
+            success: true,
+            message: "Comment updated successfully.",
+            data: updatedComment
+        });
+    } catch (error) {
+        next(error);
     }
-
-    const { comment } = req.body;
-
-    if (typeof comment !== "string" || !comment.trim()) {
-      return res.status(400).json({
-        success: false,
-        message: "Please provide a valid comment",
-      });
-    }
-
-    const taskComment = await taskCommentModel.findById(req.params.id);
-
-    if (!taskComment) {
-      return res.status(404).json({
-        success: false,
-        message: "Comment not found",
-      });
-    }
-
-    if (
-      taskComment.userId.toString() !== req.user.id &&
-      req.user.role !== "Admin"
-    ) {
-      return res.status(403).json({
-        success: false,
-        message: "You can only edit your own comments",
-      });
-    }
-
-    taskComment.comment = comment.trim();
-    await taskComment.save();
-
-    res.status(200).json({
-      success: true,
-      data: taskComment,
-      message: "Comment updated successfully",
-    });
-  } catch (error) {
-    next(error);
-  }
 };
 
-const deleteTaskComment = async (req, res, next) => {
-  try {
-    if (!mongoose.Types.ObjectId.isValid(req.params.id)) {
-      return res.status(400).json({
-        success: false,
-        message: "Invalid comment ID",
-      });
+const deleteComment = async (req, res, next) => {
+    try {
+        if (req.user.role === "Admin") {
+            return res.status(403).json({
+                success: false,
+                message: "Admin can only view comments."
+            });
+        }
+
+        const existingComment = await TaskComment.findById(req.params.commentId);
+
+        if (!existingComment) {
+            return res.status(404).json({
+                success: false,
+                message: "Comment not found."
+            });
+        }
+
+        if (existingComment.userId.toString() !== req.user._id.toString()) {
+            return res.status(403).json({
+                success: false,
+                message: "You can delete only your own comments."
+            });
+        }
+
+        const access = await getCommentAccess(existingComment.taskId, req.user);
+
+        if (access.error) {
+            return res.status(access.status).json({
+                success: false,
+                message: access.error
+            });
+        }
+
+        await ActivityLog.create({
+            projectId: access.task.projectId,
+            taskId: access.task._id,
+            performedBy: req.user._id,
+            activityType: "COMMENT_DELETED",
+            description: `A comment was deleted from task "${access.task.title}".`,
+            oldValue: existingComment.comment
+        });
+
+        await existingComment.deleteOne();
+
+        res.status(200).json({
+            success: true,
+            message: "Comment deleted successfully."
+        });
+    } catch (error) {
+        next(error);
     }
-
-    const taskComment = await taskCommentModel.findById(req.params.id);
-
-    if (!taskComment) {
-      return res.status(404).json({
-        success: false,
-        message: "Comment not found",
-      });
-    }
-
-    if (
-      taskComment.userId.toString() !== req.user.id &&
-      req.user.role !== "Admin"
-    ) {
-      return res.status(403).json({
-        success: false,
-        message: "You can only delete your own comments",
-      });
-    }
-
-    await taskComment.deleteOne();
-
-    res.status(200).json({
-      success: true,
-      message: "Comment deleted successfully",
-    });
-  } catch (error) {
-    next(error);
-  }
 };
 
 module.exports = {
-  addTaskComment,
-  getTaskComment,
-  getAllTaskComments,
-  updateTaskComment,
-  deleteTaskComment,
+    addComment,
+    getTaskComments,
+    updateComment,
+    deleteComment
 };

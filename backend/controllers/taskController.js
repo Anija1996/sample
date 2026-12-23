@@ -1,401 +1,564 @@
-const mongoose = require("mongoose");
-const taskModel = require("../models/taskModel");
-const projectModel = require("../models/projectModel");
-const projectMemberModel = require("../models/projectMemberModel");
-const activityLogModel = require("../models/activityLogModel");
 
-const checkProjectAccess = async (projectId, user) => {
-  const project = await projectModel.findById(projectId);
+const Task = require("../models/taskModel");
+const Project = require("../models/projectModel");
+const ProjectMember = require("../models/projectMemberModel");
+const User = require("../models/userModel");
+const TaskComment = require("../models/taskCommentModel");
+const ActivityLog = require("../models/activityLogModel");
 
-  if (!project) {
-    return { allowed: false, project: null };
-  }
-
-  if (
-    user.role === "Admin" ||
-    project.projectManager.toString() === user.id
-  ) {
-    return { allowed: true, project };
-  }
-
-  const membership = await projectMemberModel.findOne({
-    projectId,
-    userId: user.id,
-    isActive: true,
-  });
-
-  return {
-    allowed: !!membership,
-    project,
-  };
+const validateTaskDates = (originalDeadline, currentDeadline, project) => {
+    return (
+        !isNaN(originalDeadline.getTime()) &&
+        !isNaN(currentDeadline.getTime()) &&
+        originalDeadline >= project.startDate &&
+        originalDeadline <= project.currentDeadline &&
+        currentDeadline >= originalDeadline &&
+        currentDeadline <= project.currentDeadline
+    );
 };
 
 const createTask = async (req, res, next) => {
-  try {
-    const {
-      projectId,
-      title,
-      description,
-      assignedTo,
-      priority,
-      originalDeadline,
-      currentDeadline,
-    } = req.body;
+    try {
+        const {
+            projectId,
+            title,
+            description,
+            assignedTo,
+            priority,
+            originalDeadline
+        } = req.body;
 
-    if (!projectId || !title || !originalDeadline) {
-      return res.status(400).json({
-        success: false,
-        message: "Project, title and deadline are required",
-      });
-    }
+        if (!projectId || !title || !originalDeadline) {
+            return res.status(400).json({
+                success: false,
+                message: "Project, title and deadline are required."
+            });
+        }
 
-    if (!mongoose.Types.ObjectId.isValid(projectId)) {
-      return res.status(400).json({
-        success: false,
-        message: "Invalid project ID",
-      });
-    }
+        const project = await Project.findById(projectId);
 
-    const { allowed } = await checkProjectAccess(projectId, req.user);
+        if (!project) {
+            return res.status(404).json({
+                success: false,
+                message: "Project not found."
+            });
+        }
 
-    if (!allowed) {
-      return res.status(403).json({
-        success: false,
-        message: "You do not have permission to create tasks in this project",
-      });
-    }
+        if (project.projectManager.toString() !== req.user._id.toString()) {
+            return res.status(403).json({
+                success: false,
+                message: "You can create tasks only in your own projects."
+            });
+        }
 
-    if (assignedTo) {
-      const membership = await projectMemberModel.findOne({
-        projectId,
-        userId: assignedTo,
-        isActive: true,
-      });
+        const deadline = new Date(originalDeadline);
 
-      if (!membership) {
-        return res.status(400).json({
-          success: false,
-          message: "Assigned user must be an active project member",
+        if (
+            isNaN(deadline.getTime()) ||
+            deadline < project.startDate ||
+            deadline > project.currentDeadline
+        ) {
+            return res.status(400).json({
+                success: false,
+                message: "Task deadline must be within the project dates."
+            });
+        }
+
+        if (assignedTo) {
+            const user = await User.findOne({
+                _id: assignedTo,
+                role: "Team Member",
+                isActive: true
+            });
+
+            if (!user) {
+                return res.status(404).json({
+                    success: false,
+                    message: "Active Team Member not found."
+                });
+            }
+
+            const membership = await ProjectMember.findOne({
+                projectId,
+                userId: assignedTo,
+                removedAt: null
+            });
+
+            if (!membership) {
+                return res.status(400).json({
+                    success: false,
+                    message: "The selected user is not a member of this project."
+                });
+            }
+        }
+
+        const task = await Task.create({
+            projectId,
+            title,
+            description,
+            assignedTo: assignedTo || null,
+            createdBy: req.user._id,
+            priority: priority || "Medium",
+            originalDeadline: deadline,
+            currentDeadline: deadline
         });
-      }
+
+        await ActivityLog.create({
+            projectId,
+            taskId: task._id,
+            performedBy: req.user._id,
+            activityType: "TASK_CREATED",
+            description: `Task "${task.title}" was created.`
+        });
+
+        res.status(201).json({
+            success: true,
+            message: "Task created successfully.",
+            data: task
+        });
+    } catch (error) {
+        next(error);
     }
-
-    const task = await taskModel.create({
-      projectId,
-      title,
-      description,
-      assignedTo: assignedTo || null,
-      createdBy: req.user.id,
-      priority,
-      originalDeadline,
-      currentDeadline: currentDeadline || originalDeadline,
-    });
-
-    await activityLogModel.create({
-      projectId,
-      taskId: task._id,
-      performedBy: req.user.id,
-      activityType: "Task Created",
-      description: `Task "${task.title}" was created`,
-    });
-
-    res.status(201).json({
-      success: true,
-      data: task,
-      message: "Task created successfully",
-    });
-  } catch (error) {
-    next(error);
-  }
 };
 
-const getTasks = async (req, res, next) => {
-  try {
-    let filter = { isActive: true };
+const getAllTasks = async (req, res, next) => {
+    try {
+        const filter = {};
 
-    if (req.user.role === "Team Member") {
-      filter.assignedTo = req.user.id;
-    } else if (req.user.role === "Project Manager") {
-      const projects = await projectModel.find({
-        projectManager: req.user.id,
-      }).select("_id");
+        if (req.user.role === "Project Manager") {
+            const projects = await Project.find({
+                projectManager: req.user._id
+            }).select("_id");
 
-      filter.projectId = { $in: projects.map((project) => project._id) };
+            filter.projectId = {
+                $in: projects.map(project => project._id)
+            };
+        } else if (req.user.role === "Team Member") {
+            const memberships = await ProjectMember.find({
+                userId: req.user._id,
+                removedAt: null
+            }).select("projectId");
+
+            filter.projectId = {
+                $in: memberships.map(member => member.projectId)
+            };
+
+            filter.assignedTo = req.user._id;
+        } else if (req.user.role !== "Admin") {
+            return res.status(403).json({
+                success: false,
+                message: "Access denied."
+            });
+        }
+
+        const tasks = await Task.find(filter)
+            .populate("projectId", "projectName")
+            .populate("assignedTo", "name email")
+            .populate("createdBy", "name email")
+            .sort({ createdAt: -1 });
+
+        res.status(200).json({
+            success: true,
+            message: "Tasks retrieved successfully.",
+            data: tasks
+        });
+    } catch (error) {
+        next(error);
     }
-
-    const tasks = await taskModel
-      .find(filter)
-      .populate("assignedTo", "-password")
-      .populate("createdBy", "-password")
-      .populate("projectId");
-
-    res.status(200).json({
-      success: true,
-      data: tasks,
-      count: tasks.length,
-    });
-  } catch (error) {
-    next(error);
-  }
 };
 
 const getTaskById = async (req, res, next) => {
-  try {
-    if (!mongoose.Types.ObjectId.isValid(req.params.id)) {
-      return res.status(400).json({
-        success: false,
-        message: "Invalid task ID",
-      });
+    try {
+        if (!["Admin", "Project Manager", "Team Member"].includes(req.user.role)) {
+            return res.status(403).json({
+                success: false,
+                message: "Access denied."
+            });
+        }
+
+        const task = await Task.findById(req.params.id)
+            .populate("projectId", "projectName projectManager")
+            .populate("assignedTo", "name email")
+            .populate("createdBy", "name email");
+
+        if (!task) {
+            return res.status(404).json({
+                success: false,
+                message: "Task not found."
+            });
+        }
+
+        if (!task.projectId) {
+            return res.status(404).json({
+                success: false,
+                message: "Associated project not found."
+            });
+        }
+
+        if (req.user.role === "Project Manager") {
+            if (
+                !task.projectId.projectManager ||
+                task.projectId.projectManager.toString() !== req.user._id.toString()
+            ) {
+                return res.status(403).json({
+                    success: false,
+                    message: "You cannot access this task."
+                });
+            }
+        }
+
+        if (req.user.role === "Team Member") {
+            const membership = await ProjectMember.findOne({
+                projectId: task.projectId._id,
+                userId: req.user._id,
+                removedAt: null
+            });
+
+            if (
+                !membership ||
+                !task.assignedTo ||
+                task.assignedTo._id.toString() !== req.user._id.toString()
+            ) {
+                return res.status(403).json({
+                    success: false,
+                    message: "You can access only your assigned tasks in your active projects."
+                });
+            }
+        }
+
+        res.status(200).json({
+            success: true,
+            message: "Task retrieved successfully.",
+            data: task
+        });
+    } catch (error) {
+        next(error);
     }
-
-    const task = await taskModel
-      .findOne({ _id: req.params.id, isActive: true })
-      .populate("assignedTo", "-password")
-      .populate("createdBy", "-password")
-      .populate("projectId");
-
-    if (!task) {
-      return res.status(404).json({
-        success: false,
-        message: "Task not found",
-      });
-    }
-
-    const { allowed } = await checkProjectAccess(
-      task.projectId._id,
-      req.user
-    );
-
-    if (
-      !allowed ||
-      (req.user.role === "Team Member" &&
-        task.assignedTo?._id.toString() !== req.user.id)
-    ) {
-      return res.status(403).json({
-        success: false,
-        message: "You do not have permission to view this task",
-      });
-    }
-
-    res.status(200).json({
-      success: true,
-      data: task,
-    });
-  } catch (error) {
-    next(error);
-  }
 };
 
 const updateTask = async (req, res, next) => {
-  try {
-    if (!mongoose.Types.ObjectId.isValid(req.params.id)) {
-      return res.status(400).json({
-        success: false,
-        message: "Invalid task ID",
-      });
-    }
+    try {
+        const task = await Task.findById(req.params.id);
 
-    const task = await taskModel.findOne({
-      _id: req.params.id,
-      isActive: true,
-    });
+        if (!task) {
+            return res.status(404).json({
+                success: false,
+                message: "Task not found."
+            });
+        }
 
-    if (!task) {
-      return res.status(404).json({
-        success: false,
-        message: "Task not found",
-      });
-    }
+        const project = await Project.findById(task.projectId);
 
-    const { allowed } = await checkProjectAccess(
-      task.projectId,
-      req.user
-    );
+        if (!project) {
+            return res.status(404).json({
+                success: false,
+                message: "Associated project not found."
+            });
+        }
 
-    const isAssignedMember =
-      req.user.role === "Team Member" &&
-      task.assignedTo?.toString() === req.user.id;
+        if (req.user.role === "Team Member") {
+            const membership = await ProjectMember.findOne({
+                projectId: task.projectId,
+                userId: req.user._id,
+                removedAt: null
+            });
 
-    if (!allowed || (req.user.role === "Team Member" && !isAssignedMember)) {
-      return res.status(403).json({
-        success: false,
-        message: "You do not have permission to update this task",
-      });
-    }
+            if (
+                !membership ||
+                !task.assignedTo ||
+                task.assignedTo.toString() !== req.user._id.toString()
+            ) {
+                return res.status(403).json({
+                    success: false,
+                    message: "You can update only your assigned tasks in your active projects."
+                });
+            }
 
-    const {
-      title,
-      description,
-      assignedTo,
-      priority,
-      status,
-      originalDeadline,
-      currentDeadline,
-    } = req.body;
+            if (
+                Object.keys(req.body).some(field => field !== "status")
+            ) {
+                return res.status(403).json({
+                    success: false,
+                    message: "You can update only the task status."
+                });
+            }
 
-    if (req.user.role === "Team Member") {
-      const permittedFields = ["status"];
+            if (!["To Do", "In Progress", "Completed"].includes(req.body.status)) {
+                return res.status(400).json({
+                    success: false,
+                    message: "Invalid task status."
+                });
+            }
 
-      const invalidFields = Object.keys(req.body).filter(
-        (field) => !permittedFields.includes(field)
-      );
+            const oldStatus = task.status;
 
-      if (invalidFields.length > 0) {
-        return res.status(403).json({
-          success: false,
-          message: "Team Members can only update task status",
+            task.status = req.body.status;
+            task.completedAt = task.status === "Completed" ? new Date() : null;
+
+            await task.save();
+
+            if (oldStatus !== task.status) {
+                await ActivityLog.create({
+                    projectId: task.projectId,
+                    taskId: task._id,
+                    performedBy: req.user._id,
+                    activityType: "TASK_STATUS_CHANGED",
+                    description: `Task "${task.title}" status changed from ${oldStatus} to ${task.status}.`,
+                    oldValue: oldStatus,
+                    newValue: task.status
+                });
+            }
+
+            return res.status(200).json({
+                success: true,
+                message: "Task status updated successfully.",
+                data: task
+            });
+        }
+
+        if (
+            req.user.role !== "Project Manager" ||
+            project.projectManager.toString() !== req.user._id.toString()
+        ) {
+            return res.status(403).json({
+                success: false,
+                message: "You cannot update this task."
+            });
+        }
+
+        const allowedFields = [
+            "title",
+            "description",
+            "assignedTo",
+            "priority",
+            "originalDeadline",
+            "currentDeadline"
+        ];
+
+        if (Object.keys(req.body).some(field => !allowedFields.includes(field))) {
+            return res.status(400).json({
+                success: false,
+                message: "Invalid task fields."
+            });
+        }
+
+        const oldTitle = task.title;
+        const oldDescription = task.description;
+        const oldPriority = task.priority;
+        const oldStatus = task.status;
+        const oldAssignee = task.assignedTo
+            ? task.assignedTo.toString()
+            : null;
+        const oldOriginalDeadline = task.originalDeadline;
+        const oldCurrentDeadline = task.currentDeadline;
+
+        if (req.body.assignedTo) {
+            const user = await User.findOne({
+                _id: req.body.assignedTo,
+                role: "Team Member",
+                isActive: true
+            });
+
+            if (!user) {
+                return res.status(404).json({
+                    success: false,
+                    message: "Active Team Member not found."
+                });
+            }
+
+            const membership = await ProjectMember.findOne({
+                projectId: task.projectId,
+                userId: req.body.assignedTo,
+                removedAt: null
+            });
+
+            if (!membership) {
+                return res.status(400).json({
+                    success: false,
+                    message: "The selected user is not a member of this project."
+                });
+            }
+        }
+
+        const originalDeadline = new Date(
+            req.body.originalDeadline ?? task.originalDeadline
+        );
+
+        const currentDeadline = new Date(
+            req.body.currentDeadline ?? task.currentDeadline
+        );
+
+        if (!validateTaskDates(originalDeadline, currentDeadline, project)) {
+            return res.status(400).json({
+                success: false,
+                message: "Task deadlines must be within the project dates, and the current deadline cannot be earlier than the original deadline."
+            });
+        }
+
+        if (
+            req.body.priority !== undefined &&
+            !["Low", "Medium", "High"].includes(req.body.priority)
+        ) {
+            return res.status(400).json({
+                success: false,
+                message: "Invalid task priority."
+            });
+        }
+
+        if (
+            req.body.status !== undefined &&
+            !["To Do", "In Progress", "Completed"].includes(req.body.status)
+        ) {
+            return res.status(400).json({
+                success: false,
+                message: "Invalid task status."
+            });
+        }
+
+        allowedFields.forEach(field => {
+            if (req.body[field] !== undefined) {
+                task[field] = field === "assignedTo" && !req.body[field]
+                    ? null
+                    : req.body[field];
+            }
         });
-      }
-    }
 
-    const updates = {};
+        task.originalDeadline = originalDeadline;
+        task.currentDeadline = currentDeadline;
 
-    if (title !== undefined) updates.title = title;
-    if (description !== undefined) updates.description = description;
-    if (assignedTo !== undefined) updates.assignedTo = assignedTo;
-    if (priority !== undefined) updates.priority = priority;
-    if (status !== undefined) updates.status = status;
-    if (originalDeadline !== undefined) {
-      updates.originalDeadline = originalDeadline;
-    }
-    if (currentDeadline !== undefined) {
-      updates.currentDeadline = currentDeadline;
-    }
+        task.completedAt = task.status === "Completed"
+            ? task.completedAt || new Date()
+            : null;
 
-    if (status === "Completed") {
-      updates.completedAt = new Date();
-    } else if (status !== undefined) {
-      updates.completedAt = null;
-    }
+        await task.save();
 
-    if (Object.keys(updates).length === 0) {
-      return res.status(400).json({
-        success: false,
-        message: "At least one task field must be provided",
-      });
-    }
+        if (
+            oldTitle !== task.title ||
+            oldDescription !== task.description ||
+            oldPriority !== task.priority
+        ) {
+            await ActivityLog.create({
+                projectId: task.projectId,
+                taskId: task._id,
+                performedBy: req.user._id,
+                activityType: "TASK_UPDATED",
+                description: `Task "${task.title}" details were updated.`
+            });
+        }
 
-    if (assignedTo !== undefined && assignedTo !== null) {
-      const membership = await projectMemberModel.findOne({
-        projectId: task.projectId,
-        userId: assignedTo,
-        isActive: true,
-      });
+        if (oldStatus !== task.status) {
+            await ActivityLog.create({
+                projectId: task.projectId,
+                taskId: task._id,
+                performedBy: req.user._id,
+                activityType: "TASK_STATUS_CHANGED",
+                description: `Task "${task.title}" status changed from ${oldStatus} to ${task.status}.`,
+                oldValue: oldStatus,
+                newValue: task.status
+            });
+        }
 
-      if (!membership) {
-        return res.status(400).json({
-          success: false,
-          message: "Assigned user must be an active project member",
+        const newAssignee = task.assignedTo
+            ? task.assignedTo.toString()
+            : null;
+
+        if (oldAssignee !== newAssignee) {
+            await ActivityLog.create({
+                projectId: task.projectId,
+                taskId: task._id,
+                performedBy: req.user._id,
+                activityType: !oldAssignee
+                    ? "TASK_ASSIGNED"
+                    : !newAssignee
+                        ? "TASK_UNASSIGNED"
+                        : "TASK_REASSIGNED",
+                description: `Task "${task.title}" assignment was changed.`,
+                oldValue: oldAssignee,
+                newValue: newAssignee
+            });
+        }
+
+        if (
+            oldOriginalDeadline.getTime() !== task.originalDeadline.getTime() ||
+            oldCurrentDeadline.getTime() !== task.currentDeadline.getTime()
+        ) {
+            await ActivityLog.create({
+                projectId: task.projectId,
+                taskId: task._id,
+                performedBy: req.user._id,
+                activityType: "TASK_DEADLINE_CHANGED",
+                description: `Task "${task.title}" deadline was changed.`,
+                oldValue: {
+                    originalDeadline: oldOriginalDeadline,
+                    currentDeadline: oldCurrentDeadline
+                },
+                newValue: {
+                    originalDeadline: task.originalDeadline,
+                    currentDeadline: task.currentDeadline
+                }
+            });
+        }
+
+        res.status(200).json({
+            success: true,
+            message: "Task updated successfully.",
+            data: task
         });
-      }
+    } catch (error) {
+        next(error);
     }
-
-    const oldAssignedTo = task.assignedTo?.toString();
-    const oldStatus = task.status;
-
-    Object.assign(task, updates);
-    await task.save();
-
-    if (status !== undefined && oldStatus !== status) {
-      await activityLogModel.create({
-        projectId: task.projectId,
-        taskId: task._id,
-        performedBy: req.user.id,
-        activityType: "Task Status Updated",
-        description: `Task "${task.title}" status changed from ${oldStatus} to ${status}`,
-        oldValue: oldStatus,
-        newValue: status,
-      });
-    }
-
-    if (
-      assignedTo !== undefined &&
-      oldAssignedTo !== task.assignedTo?.toString()
-    ) {
-      await activityLogModel.create({
-        projectId: task.projectId,
-        taskId: task._id,
-        performedBy: req.user.id,
-        activityType: "Task Reassigned",
-        description: `Task "${task.title}" was reassigned`,
-        oldValue: oldAssignedTo || null,
-        newValue: task.assignedTo || null,
-      });
-    }
-
-    const updatedTask = await taskModel
-      .findById(task._id)
-      .populate("assignedTo", "-password")
-      .populate("createdBy", "-password")
-      .populate("projectId");
-
-    res.status(200).json({
-      success: true,
-      data: updatedTask,
-      message: "Task updated successfully",
-    });
-  } catch (error) {
-    next(error);
-  }
 };
 
 const deleteTask = async (req, res, next) => {
-  try {
-    if (!mongoose.Types.ObjectId.isValid(req.params.id)) {
-      return res.status(400).json({
-        success: false,
-        message: "Invalid task ID",
-      });
+    try {
+        const task = await Task.findById(req.params.id);
+
+        if (!task) {
+            return res.status(404).json({
+                success: false,
+                message: "Task not found."
+            });
+        }
+
+        const project = await Project.findById(task.projectId);
+
+        if (
+            !project ||
+            project.projectManager.toString() !== req.user._id.toString()
+        ) {
+            return res.status(403).json({
+                success: false,
+                message: "You can delete tasks only in your own projects."
+            });
+        }
+
+        await TaskComment.deleteMany({
+            taskId: task._id
+        });
+
+        await ActivityLog.create({
+            projectId: task.projectId,
+            taskId: task._id,
+            performedBy: req.user._id,
+            activityType: "TASK_DELETED",
+            description: `Task "${task.title}" was deleted.`
+        });
+
+        await task.deleteOne();
+
+        res.status(200).json({
+            success: true,
+            message: "Task and its comments deleted successfully. Activity history has been preserved."
+        });
+    } catch (error) {
+        next(error);
     }
-
-    const task = await taskModel.findOne({
-      _id: req.params.id,
-      isActive: true,
-    });
-
-    if (!task) {
-      return res.status(404).json({
-        success: false,
-        message: "Task not found",
-      });
-    }
-
-    const { allowed } = await checkProjectAccess(
-      task.projectId,
-      req.user
-    );
-
-    if (!allowed) {
-      return res.status(403).json({
-        success: false,
-        message: "You do not have permission to delete this task",
-      });
-    }
-
-    task.isActive = false;
-    await task.save();
-
-    await activityLogModel.create({
-      projectId: task.projectId,
-      taskId: task._id,
-      performedBy: req.user.id,
-      activityType: "Task Deleted",
-      description: `Task "${task.title}" was deleted`,
-    });
-
-    res.status(200).json({
-      success: true,
-      message: "Task deleted successfully",
-    });
-  } catch (error) {
-    next(error);
-  }
 };
 
 module.exports = {
-  createTask,
-  getTasks,
-  getTaskById,
-  updateTask,
-  deleteTask,
+    createTask,
+    getAllTasks,
+    getTaskById,
+    updateTask,
+    deleteTask
 };

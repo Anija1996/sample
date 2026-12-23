@@ -1,32 +1,45 @@
+
 const jwt = require("jsonwebtoken");
+const User = require("../models/userModel");
 
 const protect = async (req, res, next) => {
-  try {
-    const authHeader = req.headers.authorization;
+    try {
+        let token;
 
-    if (!authHeader || !authHeader.startsWith("Bearer ")) {
-      return res.status(401).json({
-        success: false,
-        message: "Please login to access this resource",
-      });
+        if (
+            req.headers.authorization &&
+            req.headers.authorization.startsWith("Bearer ")
+        ) {
+            token = req.headers.authorization.split(" ")[1];
+        }
+
+        if (!token) {
+            return res.status(401).json({
+                success: false,
+                message: "Not authorized. No token provided."
+            });
+        }
+
+        const decoded = jwt.verify(token, process.env.JWT_SECRET);
+
+        const user = await User.findById(decoded.id).select("-password");
+
+        if (!user || !user.isActive) {
+            return res.status(401).json({
+                success: false,
+                message: "User not found or account is inactive."
+            });
+        }
+
+        req.user = user;
+
+        next();
+    } catch (error) {
+        return res.status(401).json({
+            success: false,
+            message: "Not authorized. Invalid or expired token."
+        });
     }
-
-    const token = authHeader.split(" ")[1];
-
-    const decoded = jwt.verify(token, process.env.JWT_SECRET);
-
-    req.user = {
-      id: decoded.id,
-      role: decoded.role,
-    };
-
-    next();
-  } catch (error) {
-    return res.status(401).json({
-      success: false,
-      message: "Invalid or expired token",
-    });
-  }
 };
 
 module.exports = protect;
